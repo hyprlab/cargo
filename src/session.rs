@@ -152,7 +152,9 @@ pub async fn load_secret(site: &Site) -> Option<String> {
         .flatten();
     // A password typed without "Remember" still serves the transfers'
     // connections until the app quits.
-    saved.or_else(|| crate::secrets::transient(&site.id))
+    // One typed this session wins: it is the one that last worked, where a
+    // saved one may be stale.
+    crate::secrets::transient(&site.id).or(saved)
 }
 
 /// Connect, asking for the password when the site has none saved or the
@@ -210,9 +212,10 @@ async fn ask_password(site: &Site, note: Option<String>) -> Option<(String, bool
     rx.await.ok().flatten()
 }
 
-fn emit_state(site_id: &str, state: SessionState) {
+fn emit_state(site_id: &str, conn: u64, state: SessionState) {
     runtime::emit(UiEvent::Session {
         site_id: site_id.to_string(),
+        conn,
         state,
     });
 }
@@ -253,7 +256,7 @@ async fn run(
     backend: Box<dyn Backend>,
     mut rx: mpsc::UnboundedReceiver<Cmd>,
 ) {
-    emit_state(&site_id, SessionState::Connected);
+    emit_state(&site_id, console.conn(), SessionState::Connected);
     let mut backend = Some(backend);
     loop {
         let keepalive = crate::config::get().keepalive_secs;
@@ -268,7 +271,12 @@ async fn run(
                                 &[("reason", &e.message)],
                             ));
                             backend = None;
-                            emit_state(&site_id, SessionState::Reconnecting);
+                            let state = if crate::config::get().reconnect {
+                                SessionState::Reconnecting
+                            } else {
+                                SessionState::Failed
+                            };
+                            emit_state(&site_id, console.conn(), state);
                         }
                     }
                     continue;
@@ -286,16 +294,16 @@ async fn run(
             if let Some(mut old) = backend.take() {
                 old.disconnect().await;
             }
-            emit_state(&site_id, SessionState::Reconnecting);
+            emit_state(&site_id, console.conn(), SessionState::Reconnecting);
             console.info(i18n("Reconnecting"));
             match remote::connect(&spec, console.clone(), prompter.clone()).await {
                 Ok(mut b) => {
-                    emit_state(&site_id, SessionState::Connected);
+                    emit_state(&site_id, console.conn(), SessionState::Connected);
                     result = exec(b.as_mut(), &cmd.op).await;
                     backend = Some(b);
                 }
                 Err(e) => {
-                    emit_state(&site_id, SessionState::Failed);
+                    emit_state(&site_id, console.conn(), SessionState::Failed);
                     result = Err(e);
                 }
             }
@@ -306,5 +314,5 @@ async fn run(
         b.disconnect().await;
     }
     console.info(i18n("Disconnected"));
-    emit_state(&site_id, SessionState::Closed);
+    emit_state(&site_id, console.conn(), SessionState::Closed);
 }

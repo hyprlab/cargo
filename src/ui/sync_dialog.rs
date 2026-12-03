@@ -113,10 +113,16 @@ pub fn open(win: &Rc<Win>) {
             tolerance: if ftp { 60 } else { 2 },
         }
     };
+    // Counts option changes: a comparison started before one is dropped
+    // when it lands, or a plan made for other options (another direction,
+    // deletions on) could be run.
+    let generation = Rc::new(std::cell::Cell::new(0u64));
     // Any option changed: the plan shown no longer holds.
     let stale = {
-        let (plan, run_btn, summary, list) = (plan.clone(), run_btn.clone(), summary.clone(), list.clone());
+        let (plan, run_btn, summary, list, generation) =
+            (plan.clone(), run_btn.clone(), summary.clone(), list.clone(), generation.clone());
         move || {
+            generation.set(generation.get() + 1);
             *plan.borrow_mut() = None;
             run_btn.set_sensitive(false);
             list.set_visible(false);
@@ -131,8 +137,11 @@ pub fn open(win: &Rc<Win>) {
 
     let (plan_c, summary_c, list_c, run_c, site_c, ld, rd) =
         (plan.clone(), summary.clone(), list.clone(), run_btn.clone(), site.clone(), local_dir.clone(), remote_dir.clone());
+    let gen_c = generation.clone();
     compare_btn.connect_clicked(move |b| {
         let opts = options_of();
+        let started = gen_c.get();
+        let generation = gen_c.clone();
         b.set_sensitive(false);
         summary_c.set_text(&i18n("Comparing…"));
         let (plan, summary, list, run_btn, b) = (plan_c.clone(), summary_c.clone(), list_c.clone(), run_c.clone(), b.clone());
@@ -150,6 +159,9 @@ pub fn open(win: &Rc<Win>) {
             })
             .await;
             b.set_sensitive(true);
+            if generation.get() != started {
+                return;
+            }
             match result {
                 Ok(actions) => {
                     show_plan(&actions, &summary, &list);

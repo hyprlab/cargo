@@ -62,6 +62,10 @@ pub struct Pane {
     pub error: RefCell<Option<String>>,
     /// Where the last right click landed, for the menu to point at.
     menu_at: Cell<(f64, f64)>,
+    /// The folder the rows on screen came from. It trails `cwd` while a
+    /// new folder loads, and every path built from a row uses it, so an
+    /// action in that moment lands where the row really is.
+    shown_dir: RefCell<String>,
 }
 
 impl Pane {
@@ -154,6 +158,7 @@ impl Pane {
             win: RefCell::new(Weak::new()),
             error: RefCell::new(None),
             menu_at: Cell::new((0.0, 0.0)),
+            shown_dir: RefCell::new(String::new()),
         });
         pane.wire();
         if side == Side::Remote {
@@ -256,6 +261,7 @@ impl Pane {
         self.back.borrow_mut().clear();
         self.fwd.borrow_mut().clear();
         self.cwd.borrow_mut().clear();
+        self.shown_dir.borrow_mut().clear();
         if matches!(*self.source.borrow(), Source::None) {
             self.show_disconnected();
             return;
@@ -264,8 +270,21 @@ impl Pane {
     }
 
     /// The server pane with nothing to show.
-    pub fn show_disconnected(&self) {
+    /// Forget what the pane showed: a load still on its way is dropped
+    /// when it lands, and nothing acts on the old source.
+    fn detach(&self) {
         *self.source.borrow_mut() = Source::None;
+        self.seq.set(self.seq.get() + 1);
+        self.shown_dir.borrow_mut().clear();
+        self.cwd.borrow_mut().clear();
+        self.back.borrow_mut().clear();
+        self.fwd.borrow_mut().clear();
+        self.pathbar.set_path(None);
+        self.pathbar.set_enabled(false);
+    }
+
+    pub fn show_disconnected(&self) {
+        self.detach();
         self.store.remove_all();
         self.cwd.borrow_mut().clear();
         self.pathbar.set_path(None);
@@ -293,6 +312,8 @@ impl Pane {
 
     /// A connection on its way: the pane says so until it is listed.
     pub fn show_connecting(&self, name: &str) {
+        self.detach();
+        self.loading.set_reveal_child(false);
         self.store.remove_all();
         self.status_page.set_icon_name(Some("network-server-symbolic"));
         self.status_page.set_title(&i18n_f("Connecting to {name}", &[("name", name)]));
@@ -305,6 +326,7 @@ impl Pane {
 
     /// The connection failed: why, and a way to try again.
     pub fn show_failed(&self, message: &str) {
+        self.detach();
         self.store.remove_all();
         self.status_page.set_icon_name(Some("network-error-symbolic"));
         self.status_page.set_title(&i18n("Could Not Connect"));
@@ -388,6 +410,9 @@ impl Pane {
         } else {
             Vec::new()
         };
+        if !same {
+            self.selection.unselect_all();
+        }
         *self.cwd.borrow_mut() = path.clone();
         self.pathbar.set_path(Some(&path));
         self.pathbar.set_enabled(true);
@@ -404,6 +429,7 @@ impl Pane {
             match result {
                 Ok(entries) => {
                     *me.error.borrow_mut() = None;
+                    *me.shown_dir.borrow_mut() = path.clone();
                     me.fill(entries, &keep);
                     if me.side == Side::Local {
                         crate::config::update(|s| s.last_local_path = path.clone());
@@ -508,8 +534,18 @@ impl Pane {
     }
 
     /// Full path of an entry in this pane's folder.
+    /// The folder whose rows are on screen.
+    pub fn shown_dir(&self) -> String {
+        let shown = self.shown_dir.borrow().clone();
+        if shown.is_empty() {
+            self.cwd()
+        } else {
+            shown
+        }
+    }
+
     pub fn path_of(&self, name: &str) -> String {
-        let cwd = self.cwd();
+        let cwd = self.shown_dir();
         if self.side == Side::Local {
             std::path::Path::new(&cwd).join(name).to_string_lossy().into_owned()
         } else {

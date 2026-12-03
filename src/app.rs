@@ -35,11 +35,12 @@ pub fn run() -> glib::ExitCode {
         crate::ui::prefs::apply_color_scheme_now();
         let quit = gio::SimpleAction::new("quit", None);
         let a = app.clone();
+        // Closing the windows, not quitting outright: the main window asks
+        // first while transfers run, and the app ends with its last window.
         quit.connect_activate(move |_, _| {
             for w in a.windows() {
                 w.close();
             }
-            a.quit();
         });
         app.add_action(&quit);
     });

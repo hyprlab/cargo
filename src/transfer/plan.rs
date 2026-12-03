@@ -76,20 +76,28 @@ fn local_mtime(meta: &std::fs::Metadata) -> Option<i64> {
 
 /// The files under a local folder, depth first, folders before what they
 /// hold. Symlinked folders are not followed, so a link loop cannot run on.
-fn walk_local(root: &Path, remote_root: &str, skip: &[glob::Pattern], out: &mut Vec<Action>) {
-    let Ok(read) = std::fs::read_dir(root) else { return };
-    let mut entries: Vec<_> = read.flatten().collect();
+/// A folder that cannot be read fails the walk: treated as empty, an
+/// upload would report Done without its files, and Synchronize would
+/// delete the server's copy of everything in it.
+fn walk_local(
+    root: &Path,
+    remote_root: &str,
+    skip: &[glob::Pattern],
+    out: &mut Vec<Action>,
+) -> std::io::Result<()> {
+    let read = std::fs::read_dir(root)?;
+    let mut entries: Vec<_> = read.collect::<std::io::Result<Vec<_>>>()?;
     entries.sort_by_key(|e| e.file_name());
     for e in entries {
         let name = e.file_name().to_string_lossy().into_owned();
         if skipped(&name, skip) {
             continue;
         }
-        let Ok(link_meta) = std::fs::symlink_metadata(e.path()) else { continue };
+        let link_meta = std::fs::symlink_metadata(e.path())?;
         let remote = path::join(remote_root, &name);
         if link_meta.is_dir() {
             out.push(Action::MkdirRemote(remote.clone()));
-            walk_local(&e.path(), &remote, skip, out);
+            walk_local(&e.path(), &remote, skip, out)?;
         } else if let Ok(meta) = std::fs::metadata(e.path()) {
             if meta.is_file() {
                 out.push(Action::Upload {
@@ -101,6 +109,7 @@ fn walk_local(root: &Path, remote_root: &str, skip: &[glob::Pattern], out: &mut 
             }
         }
     }
+    Ok(())
 }
 
 async fn walk_remote(
@@ -155,11 +164,11 @@ pub async fn expand(
                     let skip = skip.to_vec();
                     let more = tokio::task::spawn_blocking(move || {
                         let mut v = Vec::new();
-                        walk_local(&local, &remote, &skip, &mut v);
-                        v
+                        walk_local(&local, &remote, &skip, &mut v).map(|_| v)
                     })
                     .await
-                    .unwrap_or_default();
+                    .map_err(|e| crate::remote::Error::new(crate::remote::ErrorKind::Local, e.to_string()))?
+                    .map_err(crate::remote::Error::local)?;
                     out.extend(more);
                 } else {
                     let meta = tokio::fs::metadata(&item.local)
@@ -231,29 +240,30 @@ struct Node {
     mtime: Option<i64>,
 }
 
-fn local_tree(root: &Path, skip: &[glob::Pattern]) -> HashMap<String, Node> {
-    fn walk(dir: &Path, rel: &str, skip: &[glob::Pattern], out: &mut HashMap<String, Node>) {
-        let Ok(read) = std::fs::read_dir(dir) else { return };
-        for e in read.flatten() {
+fn local_tree(root: &Path, skip: &[glob::Pattern]) -> std::io::Result<HashMap<String, Node>> {
+    fn walk(dir: &Path, rel: &str, skip: &[glob::Pattern], out: &mut HashMap<String, Node>) -> std::io::Result<()> {
+        for e in std::fs::read_dir(dir)? {
+            let e = e?;
             let name = e.file_name().to_string_lossy().into_owned();
             if skipped(&name, skip) {
                 continue;
             }
-            let Ok(lm) = std::fs::symlink_metadata(e.path()) else { continue };
+            let lm = std::fs::symlink_metadata(e.path())?;
             let key = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
             if lm.is_dir() {
                 out.insert(key.clone(), Node { is_dir: true, size: 0, mtime: None });
-                walk(&e.path(), &key, skip, out);
+                walk(&e.path(), &key, skip, out)?;
             } else if let Ok(m) = std::fs::metadata(e.path()) {
                 if m.is_file() {
                     out.insert(key, Node { is_dir: false, size: m.len(), mtime: local_mtime(&m) });
                 }
             }
         }
+        Ok(())
     }
     let mut out = HashMap::new();
-    walk(root, "", skip, &mut out);
-    out
+    walk(root, "", skip, &mut out)?;
+    Ok(out)
 }
 
 async fn remote_tree(
@@ -311,7 +321,8 @@ pub async fn sync_plan(
         let skip = o.skip.clone();
         tokio::task::spawn_blocking(move || local_tree(&root, &skip))
             .await
-            .unwrap_or_default()
+            .map_err(|e| crate::remote::Error::new(crate::remote::ErrorKind::Local, e.to_string()))?
+            .map_err(crate::remote::Error::local)?
     };
     let remote = remote_tree(b, remote_root, &o.skip).await?;
     let (src, dst) = match o.direction {
@@ -412,7 +423,7 @@ mod tests {
         std::fs::write(dir.join("a/.DS_Store"), "x").unwrap();
         let mut out = Vec::new();
         let skip = vec![glob::Pattern::new(".DS_Store").unwrap()];
-        walk_local(&dir, "/r", &skip, &mut out);
+        walk_local(&dir, "/r", &skip, &mut out).unwrap();
         assert_eq!(out.len(), 3);
         assert_eq!(out[0], Action::MkdirRemote("/r/a".into()));
         assert_eq!(out[1], Action::MkdirRemote("/r/a/b".into()));

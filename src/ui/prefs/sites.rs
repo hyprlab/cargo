@@ -235,17 +235,20 @@ pub fn trust_page() -> adw::PreferencesPage {
 }
 
 fn fill_trust(keys: &adw::PreferencesGroup, certs: &adw::PreferencesGroup) {
-    let clear = |g: &adw::PreferencesGroup, rows: &RefCell<Vec<gtk::Widget>>| {
-        for r in rows.borrow_mut().drain(..) {
-            g.remove(&r);
-        }
-    };
     thread_local! {
         static ROWS: RefCell<Vec<gtk::Widget>> = const { RefCell::new(Vec::new()) };
     }
+    // Each row goes from the group it is in: both groups' rows share one
+    // list.
     ROWS.with(|rows| {
-        clear(keys, rows);
-        clear(certs, rows);
+        for r in rows.borrow_mut().drain(..) {
+            if let Some(g) = r
+                .ancestor(adw::PreferencesGroup::static_type())
+                .and_downcast::<adw::PreferencesGroup>()
+            {
+                g.remove(&r);
+            }
+        }
     });
     let mut added = Vec::new();
     let hosts = known_hosts();

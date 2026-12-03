@@ -201,6 +201,12 @@ impl Transfers {
             // A retry: the same row, queued again.
             r.state.set(State::Queued);
             r.subtitle.set_text(&i18n("Waiting"));
+            r.subtitle.remove_css_class("error");
+            r.subtitle.set_tooltip_text(None);
+            r.bar.set_fraction(0.0);
+            r.button.set_icon_name("process-stop-symbolic");
+            r.button.set_tooltip_text(Some(&i18n("Stop")));
+            self.changed();
             return;
         }
         let row = gtk::ListBoxRow::new();

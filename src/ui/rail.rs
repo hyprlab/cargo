@@ -380,10 +380,13 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
     pop.set_has_arrow(true);
     pop.set_position(gtk::PositionType::Right);
     pop.set_parent(row);
+    // Weak: the gesture holding this lives on the row, and a strong
+    // reference back would keep every rebuilt row alive.
     let open = {
-        let pop = pop.clone();
-        let row = row.clone();
+        let pop = pop.downgrade();
+        let row = row.downgrade();
         move || {
+            let (Some(pop), Some(row)) = (pop.upgrade(), row.upgrade()) else { return };
             pop.set_pointing_to(item_rect(&row).as_ref());
             pop.popup();
         }

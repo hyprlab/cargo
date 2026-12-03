@@ -52,12 +52,12 @@ impl Win {
     }
 
     pub fn set_drag(&self, side: Side, entries: Vec<Entry>) {
-        let dir = self.pane(side).cwd();
+        let dir = self.pane(side).shown_dir();
         *self.drag.borrow_mut() = Some((side, entries, dir));
     }
 
-    pub fn drag_from(&self) -> Option<Side> {
-        self.drag.borrow().as_ref().map(|(s, _, _)| *s)
+    pub fn clear_drag(&self) {
+        self.drag.borrow_mut().take();
     }
 
     /// Download what was dragged from the server pane into this computer's

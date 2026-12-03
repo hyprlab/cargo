@@ -27,6 +27,7 @@ struct Meter {
 }
 
 /// What to do with one file that is already there.
+#[derive(Clone)]
 enum Decision {
     Write { offset: u64 },
     WriteTo { dest: String, offset: u64 },
@@ -42,6 +43,12 @@ struct Ctx {
     listings: HashMap<String, Vec<Entry>>,
     /// Server folders this job made: empty, nothing to ask about.
     made: Vec<String>,
+    /// What the file being moved was decided to do, kept for a retry.
+    last: Option<Decision>,
+    /// Set for a retry after a dropped connection: the file is written
+    /// again from the start where it was going, without asking again (the
+    /// partial copy the first try left would look like a file in the way).
+    retry: Option<Decision>,
 }
 
 pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
@@ -51,12 +58,23 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
         Ok(c) => c,
         Err(e) => return Outcome::Failed(e.message),
     };
-    let actions = match &req.work {
+    let mut actions = match &req.work {
         Work::Copy { direction, items } => {
             plan::expand(conn.as_mut(), *direction, items, &skip).await
         }
         Work::Plan(a) => Ok(a.clone()),
     };
+    // The listing failed on the network: once more, on a new connection.
+    if let (Err(e), Work::Copy { direction, items }) = (&actions, &req.work) {
+        if e.is_connection() {
+            conn.disconnect().await;
+            conn = match pool::connect(&req.site).await {
+                Ok(c) => c,
+                Err(e) => return Outcome::Failed(e.message),
+            };
+            actions = plan::expand(conn.as_mut(), *direction, items, &skip).await;
+        }
+    }
     let actions = match actions {
         Ok(a) => a,
         Err(e) => {
@@ -76,10 +94,15 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
         tolerance: if req.site.protocol.is_ftp() { 60 } else { 2 },
         listings: HashMap::new(),
         made: Vec::new(),
+        last: None,
+        retry: None,
     };
     let mut errors: Vec<(String, String)> = Vec::new();
     let mut cancelled = false;
     let mut dead = false;
+    // Whether the connection ended on a step that went through: one that
+    // failed partway is not handed to the next job.
+    let mut clean = true;
     for action in &actions {
         if progress.cancelled() {
             cancelled = true;
@@ -89,6 +112,8 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
             *c = action.name();
         }
         let start_bytes = progress.bytes.load(Ordering::Relaxed);
+        let start_credit = meter.credited.load(Ordering::Relaxed);
+        ctx.last = None;
         let mut result = step(conn.as_mut(), action, &mut ctx, &progress, &meter).await;
         if matches!(&result, Err(e) if e.is_connection()) && !progress.cancelled() {
             // The connection dropped mid-file: once more, on a new one, and
@@ -96,10 +121,17 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
             conn.disconnect().await;
             let moved = progress.bytes.load(Ordering::Relaxed) - start_bytes;
             progress.bytes.fetch_sub(moved, Ordering::Relaxed);
+            meter.credited.store(start_credit, Ordering::Relaxed);
+            ctx.retry = ctx.last.take().map(|d| match d {
+                Decision::Write { .. } => Decision::Write { offset: 0 },
+                Decision::WriteTo { dest, .. } => Decision::WriteTo { dest, offset: 0 },
+                Decision::Skip => Decision::Skip,
+            });
             match pool::connect(&req.site).await {
                 Ok(c) => {
                     conn = c;
                     result = step(conn.as_mut(), action, &mut ctx, &progress, &meter).await;
+                    ctx.retry = None;
                 }
                 Err(e) => {
                     result = Err(e);
@@ -110,6 +142,7 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
         if action.is_file_copy() {
             meter.files_done.fetch_add(1, Ordering::Relaxed);
         }
+        clean = result.is_ok();
         match result {
             Ok(()) => {}
             Err(e) if e.kind == ErrorKind::Cancelled => {
@@ -126,7 +159,7 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
     }
     stop.store(true, Ordering::Relaxed);
     let _ = ticker.await;
-    if !dead && !cancelled {
+    if !dead && !cancelled && clean {
         pool::give_back(&req.site, conn);
     } else {
         conn.disconnect().await;
@@ -179,7 +212,7 @@ async fn tick(
         let done = moved + meter.credited.load(Ordering::Relaxed);
         emit(TransferEvent::Progress {
             id,
-            done: done.min(total.max(done)),
+            done: done.min(total),
             total,
             rate,
             files_done: meter.files_done.load(Ordering::Relaxed),
@@ -274,19 +307,21 @@ async fn upload(
         listing(b, &parent, ctx).await.into_iter().find(|e| e.name == name)
     };
     let caps = b.caps();
-    let decision = match &existing {
-        Some(e) if e.is_dir => {
+    let decision = match (ctx.retry.take(), &existing) {
+        (Some(d), _) => d,
+        (None, Some(e)) if e.is_dir => {
             return Err(Error::protocol(i18n("A folder with that name is in the way.")))
         }
-        Some(e) => {
+        (None, Some(e)) => {
             let taken = ctx_names(&ctx.listings, &parent);
             decide(ctx, &name, true, Some(size), mtime, e.size, e.modified, caps.resume_upload, |n| {
                 free_name(n, &taken)
             })
             .await?
         }
-        None => Decision::Write { offset: 0 },
+        (None, None) => Decision::Write { offset: 0 },
     };
+    ctx.last = Some(decision.clone());
     let (dest, offset) = match decision {
         Decision::Skip => {
             meter.credited.fetch_add(size, Ordering::Relaxed);
@@ -338,11 +373,12 @@ async fn download(
     let name = path::name(remote).to_string();
     let existing = tokio::fs::metadata(local).await.ok();
     let dir = local.parent().map(Path::to_path_buf).unwrap_or_default();
-    let decision = match &existing {
-        Some(m) if m.is_dir() => {
+    let decision = match (ctx.retry.take(), &existing) {
+        (Some(d), _) => d,
+        (None, Some(m)) if m.is_dir() => {
             return Err(Error::new(ErrorKind::Local, i18n("A folder with that name is in the way.")))
         }
-        Some(m) => {
+        (None, Some(m)) => {
             let lm = m
                 .modified()
                 .ok()
@@ -357,8 +393,9 @@ async fn download(
             })
             .await?
         }
-        None => Decision::Write { offset: 0 },
+        (None, None) => Decision::Write { offset: 0 },
     };
+    ctx.last = Some(decision.clone());
     let (dest, offset): (PathBuf, u64) = match decision {
         Decision::Skip => {
             meter.credited.fetch_add(size, Ordering::Relaxed);

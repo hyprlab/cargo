@@ -507,6 +507,14 @@ fn install_dnd(pane: &Rc<Pane>) {
             Side::Remote => Some(gdk::ContentProvider::for_value(&"cargo:remote-selection".to_value())),
         }
     });
+    let me = Rc::downgrade(pane);
+    drag.connect_drag_end(move |_, _, _| {
+        if let Some(win) = me.upgrade().and_then(|p| p.win.borrow().upgrade()) {
+            // After the drop has been handled: a drag that ended anywhere
+            // else leaves nothing behind for the next one.
+            glib::idle_add_local_once(move || win.clear_drag());
+        }
+    });
     pane.view.add_controller(drag);
 
     let drop = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY);
@@ -523,10 +531,6 @@ fn install_dnd(pane: &Rc<Pane>) {
                 return false;
             }
             let paths: Vec<std::path::PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
-            // Dropped back on the pane it came from: nothing to do.
-            if win.drag_from() == Some(Side::Remote) {
-                return false;
-            }
             win.upload_paths(paths);
             return true;
         }

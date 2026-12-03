@@ -40,13 +40,18 @@ pub async fn take(site: &Site) -> Result<Box<dyn Backend>> {
             stale.extend(old.into_iter().map(|(b, _)| b));
         }
         let found = map.get_mut(&key(site)).and_then(|l| l.pop()).map(|(b, _)| b);
-        if let Some(b) = found {
-            drop_all(stale);
+        (stale, found)
+    };
+    let (stale, found) = stale;
+    drop_all(stale);
+    // An idle connection the server has since closed is found out here,
+    // with one cheap command, not halfway into the job.
+    if let Some(mut b) = found {
+        if b.keepalive().await.is_ok() {
             return Ok(b);
         }
-        stale
-    };
-    drop_all(stale);
+        b.disconnect().await;
+    }
     connect(site).await
 }
 

@@ -21,6 +21,9 @@ pub enum UiEvent {
     /// A browsing connection changed state.
     Session {
         site_id: String,
+        /// Which connection: the console id of the session that sent it, so
+        /// a late word from a closed connection is told from the live one.
+        conn: u64,
         state: crate::session::SessionState,
     },
     /// A file opened for editing was saved and has gone back to the server,

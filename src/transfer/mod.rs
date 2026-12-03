@@ -193,11 +193,20 @@ async fn manage(mut rx: mpsc::UnboundedReceiver<Cmd>, me: mpsc::UnboundedSender<
                     site_name: req.site.display_name(),
                     direction: req.direction(),
                 });
+                // Kept from the start, so a job stopped before it ran can be
+                // tried again too.
+                m.history.insert(id, req.clone());
                 m.queue.push_back((id, req));
             }
             Cmd::Retry(id) => {
                 if let Some(req) = m.history.get(&id).cloned() {
                     if !m.running.contains_key(&id) && !m.queue.iter().any(|(i, _)| *i == id) {
+                        emit(TransferEvent::Added {
+                            id,
+                            title: req.title.clone(),
+                            site_name: req.site.display_name(),
+                            direction: req.direction(),
+                        });
                         m.queue.push_back((id, req));
                     }
                 }
@@ -233,7 +242,6 @@ async fn manage(mut rx: mpsc::UnboundedReceiver<Cmd>, me: mpsc::UnboundedSender<
             let Some((id, req)) = m.queue.pop_front() else { break };
             let progress = Progress::default();
             m.running.insert(id, progress.clone());
-            m.history.insert(id, req.clone());
             let me = me.clone();
             runtime::spawn(async move {
                 emit(TransferEvent::Started { id });

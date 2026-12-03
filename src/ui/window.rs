@@ -26,6 +26,9 @@ use crate::ui::statusbar::{StatusBar, Tone};
 
 /// A site's connection, as the window tracks it.
 pub struct Conn {
+    /// Which connection attempt this is, so an older attempt's result,
+    /// landing after a disconnect and a new connect, is dropped.
+    pub attempt: u64,
     pub state: SessionState,
     pub session: Option<Session>,
     /// The folder last shown, to come back to.
@@ -411,8 +414,12 @@ impl Win {
                 self.drawer.transfers.handle(t);
             }
             UiEvent::Prompt(p) => crate::ui::prompts::ask(p),
-            UiEvent::Session { site_id, state } => {
+            UiEvent::Session { site_id, conn, state } => {
                 if let Some(c) = self.conns.borrow_mut().get_mut(&site_id) {
+                    // Only the live connection's word counts.
+                    if c.session.as_ref().map(|s| s.console.conn()) != Some(conn) {
+                        return;
+                    }
                     c.state = state;
                     if state == SessionState::Closed {
                         c.session = None;
@@ -578,18 +585,21 @@ impl Win {
     }
 
     fn connect(self: &Rc<Self>, site: Site) {
+        static ATTEMPTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let attempt = ATTEMPTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let id = site.id.clone();
         self.conns.borrow_mut().insert(
             id.clone(),
-            Conn { state: SessionState::Connecting, session: None, cwd: None, error: None },
+            Conn { attempt, state: SessionState::Connecting, session: None, cwd: None, error: None },
         );
         self.remote.show_connecting(&site.display_name());
         let me = self.clone();
         glib::spawn_future_local(async move {
             let s = site.clone();
             let result = crate::runtime::run(Session::open(s, crate::runtime::UiPrompter::shared())).await;
-            // Disconnected while connecting: drop what came back.
-            if !me.conns.borrow().contains_key(&id) {
+            // Disconnected while connecting, maybe connected again since:
+            // what came back belongs to no attempt still wanted.
+            if me.conns.borrow().get(&id).map(|c| c.attempt) != Some(attempt) {
                 return;
             }
             let showing = me.current.borrow().as_deref() == Some(id.as_str());

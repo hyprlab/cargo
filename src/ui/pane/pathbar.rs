@@ -98,14 +98,15 @@ impl PathBar {
             }
         });
         self.scroller.add_controller(click);
-        let (stack, on_go) = (self.stack.clone(), self.on_go.clone());
+        let (stack, on_go, root) = (self.stack.clone(), self.on_go.clone(), self.root.clone());
         self.entry.connect_activate(move |e| {
             let text = e.text().trim().to_string();
             stack.set_visible_child_name("crumbs");
             if text.is_empty() {
                 return;
             }
-            let text = crate::sites::expand_home(&text);
+            // "~/" is this computer's home only in this computer's pane.
+            let text = if root.has_css_class("local") { crate::sites::expand_home(&text) } else { text };
             if let Some(cb) = on_go.borrow().clone() {
                 cb(&text);
             }

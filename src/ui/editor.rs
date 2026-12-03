@@ -550,12 +550,17 @@ pub fn open_dialog(win: &Rc<Win>, site: Site, is_new: bool) {
     dialog.set_child(Some(&view));
     let s = save.clone();
     form.connect_change(move |ok| s.set_sensitive(ok));
-    let d = dialog.clone();
+    // Weak references: the buttons live in the dialog, and the form's page
+    // in the dialog too; strong ones would keep both forever.
+    let d = dialog.downgrade();
     cancel.connect_clicked(move |_| {
-        d.close();
+        if let Some(d) = d.upgrade() {
+            d.close();
+        }
     });
-    let (d, w, f) = (dialog.clone(), Rc::downgrade(win), form.clone());
+    let (d, w, f) = (dialog.downgrade(), Rc::downgrade(win), Rc::downgrade(&form));
     save.connect_clicked(move |_| {
+        let (Some(d), Some(f)) = (d.upgrade(), f.upgrade()) else { return };
         if !f.valid() {
             return;
         }
@@ -564,6 +569,11 @@ pub fn open_dialog(win: &Rc<Win>, site: Site, is_new: bool) {
             w.save_site(site, secret);
         }
         d.close();
+    });
+    // The dialog holds the form until it closes, then lets it go.
+    let keep = std::cell::RefCell::new(Some(form));
+    dialog.connect_closed(move |_| {
+        keep.borrow_mut().take();
     });
     dialog.set_default_widget(Some(&save));
     dialog.present(Some(&win.window));
