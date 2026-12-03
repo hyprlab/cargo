@@ -8,7 +8,12 @@ headerbar.rail-header {
   box-shadow: none;
   padding-left: 0;
   padding-right: 0;
-  min-height: 46px;
+}
+/* The window's title bar, a little taller than libadwaita's 46px. The
+   rail's header beside it takes the same height, so their foot lines meet. */
+headerbar.rail-header,
+headerbar.main-header {
+  min-height: 54px;
 }
 
 .account-rail-list {

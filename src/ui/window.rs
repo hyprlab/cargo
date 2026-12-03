@@ -124,6 +124,7 @@ impl Win {
         title_stack.add_named(&narrow_toggle, Some("toggle"));
         title_stack.set_hhomogeneous(false);
         let header = adw::HeaderBar::new();
+        header.add_css_class("main-header");
         header.set_show_start_title_buttons(false);
         header.set_title_widget(Some(&title_stack));
         let disconnect_btn = crate::ui::icon_button("network-offline-symbolic", &i18n("Disconnect"));
