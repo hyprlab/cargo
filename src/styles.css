@@ -195,6 +195,22 @@ paned.panes > separator {
   padding: 0 8px;
 }
 
+/* The About window: the version under the name, and the coffee cup. */
+.about-version-chip {
+  /* Named colors first, for older libadwaita; the variables after them win
+     where they exist (libadwaita 1.6 and later). */
+  background-color: alpha(@accent_color, 0.15);
+  color: @accent_color;
+  background-color: color-mix(in srgb, var(--accent-color) 15%, transparent);
+  color: var(--accent-color);
+  border-radius: 999px;
+  padding: 1px 12px;
+  font-weight: 600;
+}
+.about-coffee {
+  font-size: 1.2em;
+}
+
 /* Settings. */
 .settings-side-heading {
   padding: 14px 12px 4px 12px;

@@ -653,6 +653,54 @@ msgstr ""
 msgid "{site}, transfers"
 msgstr ""
 
+msgid "Full Release Notes on GitHub"
+msgstr ""
+
+msgid "Release Notes"
+msgstr ""
+
+msgid "A file transfer client for GNOME"
+msgstr ""
+
+msgid "Project"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "Issues and Feature Requests"
+msgstr ""
+
+msgid "Source Code"
+msgstr ""
+
+msgid "License (GNU AGPL v3)"
+msgstr ""
+
+msgid "Buy Me a Coffee"
+msgstr ""
+
+msgid "None yet"
+msgstr ""
+
+msgid "Special thanks to these contributors"
+msgstr ""
+
+msgid "Translated by"
+msgstr ""
+
+msgid "Credits"
+msgstr ""
+
+msgid "About Cargo"
+msgstr ""
+
+msgid "What's new in {version}"
+msgstr ""
+
+msgid "© 2026 Hyprlab"
+msgstr ""
+
 msgid "Cancel"
 msgstr ""
 
@@ -1307,9 +1355,6 @@ msgstr ""
 msgid "Certificates accepted for servers the system does not trust."
 msgstr ""
 
-msgid "None yet"
-msgstr ""
-
 msgid "Forget"
 msgstr ""
 
@@ -1523,9 +1568,6 @@ msgid_plural "And {n} more"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Transfer files over FTP, FTPS, SFTP, WebDAV and S3."
-msgstr ""
-
 msgid "Show Site 1 to 9"
 msgstr ""
 
@@ -1626,9 +1668,6 @@ msgid "Add Site…"
 msgstr ""
 
 msgid "Show Status Bar"
-msgstr ""
-
-msgid "About Cargo"
 msgstr ""
 
 msgid "Yesterday"

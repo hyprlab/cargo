@@ -870,6 +870,7 @@ fn main_menu() -> gio::Menu {
     third.append(Some(&i18n("Settings")), Some("win.preferences"));
     third.append(Some(&i18n("Keyboard Shortcuts")), Some("win.show-help-overlay"));
     third.append(Some(&i18n("About Cargo")), Some("win.about"));
+    third.append(Some(&i18n("Quit")), Some("app.quit"));
     menu.append_section(None, &third);
     menu
 }

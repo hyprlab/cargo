@@ -5,6 +5,7 @@ edition = "2021"
 description = "A file transfer client for GNOME: FTP, FTPS, SFTP, WebDAV and S3"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/hyprlab/cargo"
+homepage = "https://cargo.hyprlab.co"
 default-run = "cargo-ftp"
 
 [[bin]]

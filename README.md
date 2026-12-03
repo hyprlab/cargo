@@ -4,6 +4,8 @@ A file transfer client for the GNOME desktop, written in Rust with GTK 4 and
 libadwaita. This computer's files sit on the left, the server's on the right,
 and files move between them by dragging, double-clicking or a shortcut.
 
+Website: [cargo.hyprlab.co](https://cargo.hyprlab.co)
+
 It speaks FTP, FTPS, SFTP, WebDAV and Amazon S3 (with the S3-compatible
 services: Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces and
 self-hosted ones).

@@ -1,5 +1,6 @@
 //! The window and everything in it.
 
+pub mod about;
 pub mod dialogs;
 pub mod disc;
 pub mod drawer;

@@ -135,6 +135,19 @@ pub fn arm(win: &Rc<Win>) {
         if std::env::var_os("CARGO_FTP_SHOWCASE_TREE").is_some() {
             dump(w.window.upcast_ref(), 0);
         }
+        // CARGO_FTP_SHOWCASE_WINDOW=<title>: capture that window instead,
+        // with CARGO_FTP_SHOWCASE_PAGE=<tag> pushed in its navigation view.
+        if let Ok(title) = std::env::var("CARGO_FTP_SHOWCASE_WINDOW") {
+            let windows = gtk::Window::toplevels();
+            for i in 0..windows.n_items() {
+                let Some(win) = windows.item(i).and_downcast::<gtk::Window>() else { continue };
+                if win.title().as_deref() == Some(title.as_str()) {
+                    eprintln!("showcase: {}", if capture(&win, &path) { "saved" } else { "failed" });
+                }
+            }
+            w.app.quit();
+            return;
+        }
         let ok = if settings.is_some() {
             crate::ui::prefs::window().map(|pw| capture(&pw, &path)).unwrap_or(false)
         } else {

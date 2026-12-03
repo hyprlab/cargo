@@ -135,17 +135,7 @@ pub fn install(win: &Rc<Win>) {
 }
 
 fn about(win: &Rc<Win>) {
-    let about = adw::AboutDialog::new();
-    about.set_application_name("Cargo");
-    about.set_application_icon(crate::APP_ID);
-    about.set_version(env!("CARGO_PKG_VERSION"));
-    about.set_developer_name("Hyprlab");
-    about.set_license_type(gtk::License::Agpl30);
-    about.set_comments(&i18n("Transfer files over FTP, FTPS, SFTP, WebDAV and S3."));
-    about.set_website("https://github.com/hyprlab/cargo");
-    about.set_issue_url("https://github.com/hyprlab/cargo/issues");
-    about.set_copyright("© 2026 Hyprlab");
-    about.present(Some(&win.window));
+    crate::ui::about::open_window(win.window.upcast_ref());
 }
 
 fn shortcuts(win: &Rc<Win>) {

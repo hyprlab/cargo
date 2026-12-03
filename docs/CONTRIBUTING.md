@@ -59,7 +59,7 @@ goes where that something already lives:
 | A keyboard change | [KEYBOARD_SHORTCUTS.md](KEYBOARD_SHORTCUTS.md) |
 | A package or install caveat | [INSTALLING.md](INSTALLING.md) |
 | A build dependency or step | [BUILDING.md](BUILDING.md) |
-| Credit | [`data/CONTRIBUTORS`](../data/CONTRIBUTORS) for the name, [CREDITS.md](CREDITS.md) for the work |
+| Credit | [`data/CONTRIBUTORS`](../data/CONTRIBUTORS) or [`data/TRANSLATORS`](../data/TRANSLATORS) for the name, [CREDITS.md](CREDITS.md) for the work |
 | What changed in a release | [CHANGELOG.md](../CHANGELOG.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md) |
 | Artwork | `data/repo/` (`docs/` holds Markdown only) |
 
