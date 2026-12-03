@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 
 use gettextrs::LocaleCategory;
 
-pub const DOMAIN: &str = "cargo-ftp";
+/// The beta's catalogues have a name of their own, so the beta and stable
+/// packages, installed side by side, never own the same file.
+pub const DOMAIN: &str = if cfg!(feature = "beta") { "cargo-ftp-beta" } else { "cargo-ftp" };
 
 /// Bind the text domain. Called once, first thing in `main`, before GTK.
 pub fn init() {

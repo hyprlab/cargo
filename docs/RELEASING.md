@@ -54,5 +54,27 @@ Every release, betas and patches included, gets a section here and an entry in
 ## Before the tag
 
 `python3 tools/check-docs.py` and `cargo test` pass, the version in
-`Cargo.toml` and the metainfo's `<releases>` match the tag, and the app has
-been built and run from the tag's source.
+`Cargo.toml` and the metainfo's `<releases>` match the tag, `Cargo.lock` is
+committed, and the app has been built and run from the tag's source. Run
+`tools/fetch-repo-files.sh` and commit any change, so the packages carry the
+repository files the site serves.
+
+## Shipping
+
+1. Push an annotated tag, `vX.Y.Z-beta.N` for a beta. It starts the aarch64
+   Flatpak, RPM and DEB builds and both AppImages on GitHub's runners.
+2. `tools/pin-manifest.sh vX.Y.Z-beta.N`, committed as
+   `build(flatpak): pin the beta manifest to vX.Y.Z-beta.N`.
+3. The x86_64 builds, from the tag: `tools/build-flatpak.sh --beta` and
+   `tools/build-packages.sh all`, each checked with `tools/check-package.sh`.
+4. When the runners are done, `tools/import-arm64.sh vX.Y.Z-beta.N` and the
+   AppImage artifacts (`gh run download`).
+5. A GitHub prerelease with the notes from `RELEASE_NOTES.md` and every file.
+6. Every file to the beta channel at cargo.hyprlab.co: the `.flatpak`
+   bundles through Flatout's `POST /api/v1/releases`, the RPMs, DEBs and
+   AppImages through `POST /api/v1/packages`. Flatout signs them.
+7. Check `flatpak remote-info`, `dnf` and `apt` against the site, and the
+   download links.
+
+A stable release uses `vX.Y.Z`, the manifest without `--beta`, a normal
+GitHub release and the stable channel.

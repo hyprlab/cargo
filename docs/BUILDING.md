@@ -33,12 +33,30 @@ The binary is called `cargo-ftp`, not `cargo`, so it never shadows Rust's own
 
 ## Flatpak
 
+The manifests build from a release tag, offline, so the crates are listed
+first:
+
 ```sh
-flatpak-builder --user --install --force-clean build-dir co.hyprlab.Cargo.yml
+flatpak run --command=flatpak-cargo-generator org.flatpak.Builder Cargo.lock -o cargo-sources.json
+tools/build-flatpak.sh --beta          # Cargo-Beta-x86_64.flatpak, from the pinned tag
+tools/local-manifest.sh                # a manifest that builds the working tree instead
 ```
 
-The manifest builds with network access for crates. A manifest for Flathub
-needs the crates vendored with `flatpak-cargo-generator` first.
+`co.hyprlab.Cargo.yml` is the stable app and `co.hyprlab.Cargo.Beta.yml` the
+beta, which builds with the `beta` feature.
+
+## Packages
+
+```sh
+tools/build-packages.sh all            # the RPM (in fedora:44) and the DEB (in debian:trixie)
+tools/build-appimage.sh                # Cargo-x86_64.AppImage
+tools/check-package.sh FILE            # install-check a package in a clean container
+```
+
+A version with a prerelease (`1.0.0-beta.1`) builds the beta packages,
+`cargo-ftp-beta`, which install beside the stable `cargo-ftp`. The aarch64
+builds run on GitHub's ARM runners when a tag is pushed
+(`.github/workflows/build-arm64.yml`, `build-appimage.yml`).
 
 ## Tests
 
