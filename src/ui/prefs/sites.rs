@@ -35,7 +35,7 @@ impl SitesPage {
         list.add_css_class("boxed-list");
         list.set_selection_mode(gtk::SelectionMode::None);
         let empty = adw::StatusPage::new();
-        empty.set_icon_name(Some("network-server-symbolic"));
+        empty.set_icon_name(Some("cargo-server-symbolic"));
         empty.set_title(&i18n("No Sites"));
         empty.set_description(Some(&i18n("Sites added here appear in the rail, one click from connecting.")));
         let page = adw::PreferencesPage::new();

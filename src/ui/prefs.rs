@@ -27,7 +27,7 @@ pub const SIDE_PAGES: &[(&str, &[SidePage])] = &[
     (
         i18n_noop("Sites"),
         &[
-            SidePage { id: "sites", title: i18n_noop("Sites"), icon: "network-server-symbolic" },
+            SidePage { id: "sites", title: i18n_noop("Sites"), icon: "cargo-server-symbolic" },
             SidePage { id: "trust", title: i18n_noop("Trusted Keys"), icon: "channel-secure-symbolic" },
         ],
     ),

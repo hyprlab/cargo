@@ -289,7 +289,7 @@ impl Pane {
         self.cwd.borrow_mut().clear();
         self.pathbar.set_path(None);
         self.pathbar.set_enabled(false);
-        self.status_page.set_icon_name(Some("network-server-symbolic"));
+        self.status_page.set_icon_name(Some("cargo-server-symbolic"));
         self.status_page.set_title(&i18n("No Server"));
         self.status_page
             .set_description(Some(&i18n("Pick a site in the rail, or connect to a new server.")));
@@ -315,7 +315,7 @@ impl Pane {
         self.detach();
         self.loading.set_reveal_child(false);
         self.store.remove_all();
-        self.status_page.set_icon_name(Some("network-server-symbolic"));
+        self.status_page.set_icon_name(Some("cargo-server-symbolic"));
         self.status_page.set_title(&i18n_f("Connecting to {name}", &[("name", name)]));
         self.status_page.set_description(None);
         let spinner = adw::Spinner::new();

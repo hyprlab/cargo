@@ -37,7 +37,7 @@ pub fn open(win: &Rc<Win>) {
     let rrow = adw::ActionRow::new();
     rrow.set_title(&site.display_name());
     rrow.set_subtitle(&remote_dir);
-    rrow.add_prefix(&gtk::Image::from_icon_name("network-server-symbolic"));
+    rrow.add_prefix(&gtk::Image::from_icon_name("cargo-server-symbolic"));
     places.add(&lrow);
     places.add(&rrow);
     page.add(&places);
