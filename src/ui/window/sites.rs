@@ -54,6 +54,8 @@ impl Win {
             });
         }
         crate::transfer::pool::forget(&id);
+        // Pictures chosen and replaced, or chosen and cleared, go.
+        crate::ui::disc::forget_pictures(&id, &site.picture);
         self.sites_changed();
         // A site connected under its old address is reconnected under the new.
         if changed_connection && self.conns.borrow().contains_key(&id) {
@@ -77,6 +79,12 @@ impl Win {
         let Some(mut copy) = self.site(id) else { return };
         let old = copy.id.clone();
         copy.id = crate::sites::new_id();
+        // A copy of its own: removing either site removes its picture.
+        if !copy.picture.is_empty() {
+            copy.picture = crate::ui::disc::store_picture(&copy.id, std::path::Path::new(&copy.picture))
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default();
+        }
         copy.name = i18n_f("{name} (Copy)", &[("name", &copy.display_name())]);
         let pos = self.sites.borrow().iter().position(|s| s.id == old).map_or(0, |p| p + 1);
         self.sites.borrow_mut().insert(pos, copy.clone());
@@ -125,6 +133,7 @@ impl Win {
 
     pub fn remove_site(self: &Rc<Self>, id: &str) {
         self.disconnect(id);
+        crate::ui::disc::forget_pictures(id, "");
         self.sites.borrow_mut().retain(|s| s.id != id);
         let sid = id.to_string();
         crate::runtime::spawn(async move {

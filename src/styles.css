@@ -55,27 +55,6 @@ headerbar.rail-header {
   min-height: 34px;
   border-radius: 17px;
 }
-.account-circle.settings-site-disc {
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 16px;
-  font-weight: 700;
-  font-size: 0.85em;
-}
-.rail-initials {
-  font-weight: 800;
-  font-size: 0.85em;
-  letter-spacing: 0.02em;
-}
-.rail-emoji {
-  font-size: 1.2em;
-}
-/* A Quick Connect site: the circle drawn as a ring until it is kept. */
-.account-circle.rail-transient {
-  background-color: transparent;
-  color: @sidebar_fg_color;
-  box-shadow: inset 0 0 0 2px alpha(currentColor, 0.45);
-}
 .account-circle.rail-quick,
 .account-circle.rail-add {
   background-color: alpha(currentColor, 0.08);
@@ -233,15 +212,16 @@ paned.panes > separator {
 }
 
 /* The site editor: the circle at the top and the color swatches. */
-.site-preview-disc {
-  min-width: 72px;
-  min-height: 72px;
-  border-radius: 36px;
+.site-preview {
   margin-bottom: 6px;
 }
-.site-preview-label {
-  font-size: 1.8em;
-  font-weight: 800;
+/* The emoji picker's cells. */
+gridview.emoji-grid > child {
+  padding: 2px;
+  border-radius: 8px;
+}
+.emoji-cell {
+  margin: 4px;
 }
 button.color-swatch {
   min-width: 28px;

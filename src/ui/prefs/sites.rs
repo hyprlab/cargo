@@ -19,7 +19,6 @@ pub struct SitesPage {
     list: gtk::ListBox,
     stack: gtk::Stack,
     win: Weak<Win>,
-    css: gtk::CssProvider,
     editing: RefCell<Option<Rc<SiteForm>>>,
 }
 
@@ -52,16 +51,11 @@ impl SitesPage {
         let nav = adw::NavigationPage::new(&view, &i18n("Sites"));
         nav.set_tag(Some("sites"));
         root.add(&nav);
-        let css = gtk::CssProvider::new();
-        if let Some(d) = gtk::gdk::Display::default() {
-            gtk::style_context_add_provider_for_display(&d, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-        }
         let s = Rc::new(SitesPage {
             root,
             list,
             stack: stack.clone(),
             win: prefs.win.clone(),
-            css,
             editing: RefCell::new(None),
         });
         let me = Rc::downgrade(&s);
@@ -97,29 +91,17 @@ impl SitesPage {
         }
         let Some(win) = self.win.upgrade() else { return };
         let sites: Vec<Site> = win.sites.borrow().iter().filter(|s| !s.transient).cloned().collect();
-        let mut css = String::new();
         for s in &sites {
-            css.push_str(&format!(
-                ".site-color-{} {{ background-color: {}; color: white; }}\n",
-                s.id,
-                if gtk::gdk::RGBA::parse(&s.color).is_ok() { s.color.as_str() } else { crate::sites::PALETTE[0] }
-            ));
             let row = adw::ActionRow::new();
             row.set_widget_name(&s.id);
             row.set_title(&glib::markup_escape_text(&s.display_name()));
             row.set_subtitle(&glib::markup_escape_text(&format!("{} · {}", s.address(), s.protocol.label())));
             row.set_activatable(true);
-            let disc = gtk::Label::new(Some(&if s.emoji.is_empty() { s.initials() } else { s.emoji.clone() }));
-            disc.add_css_class("account-circle");
-            disc.add_css_class("settings-site-disc");
-            disc.add_css_class(&format!("site-color-{}", s.id));
-            disc.set_valign(gtk::Align::Center);
-            disc.set_size_request(32, 32);
+            let disc = crate::ui::disc::picture(&crate::ui::disc::Face::of(s), &s.color, 32, false);
             row.add_prefix(&disc);
             row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
             self.list.append(&row);
         }
-        self.css.load_from_string(&css);
         self.stack
             .set_visible_child_name(if sites.is_empty() { "empty" } else { "list" });
     }

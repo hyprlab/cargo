@@ -16,8 +16,8 @@
 
 ## The window
 
-- The site rail holds a circle per saved site in its own color, with initials
-  or an emoji. One click connects, or shows the site when it is connected
+- The site rail holds a circle per saved site in its own color, with its
+  initials, an emoji or a picture. One click connects, or shows the site when it is connected
   already. Right-click a circle to disconnect, edit, duplicate, reorder or
   remove it, show its lines in the console, or (for SFTP) open an SSH session
   in the terminal. Quick Connect, Transfers, Console and Settings sit in the rail

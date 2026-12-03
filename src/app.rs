@@ -59,6 +59,9 @@ pub fn run() -> glib::ExitCode {
             });
         }
         win.window.present();
+        // Drawing the rail's circles loads the emoji font for any site that
+        // shows one; the circles keep only pixels, so the font can go.
+        glib::timeout_add_local_once(std::time::Duration::from_secs(3), crate::ui::emoji::release);
         crate::ui::showcase::arm(&win);
     });
     app.run()

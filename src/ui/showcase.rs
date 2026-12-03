@@ -73,6 +73,55 @@ pub fn arm(win: &Rc<Win>) {
             w.upload_paths(paths.split(':').map(std::path::PathBuf::from).collect());
         });
     }
+    // CARGO_FTP_SHOWCASE_EMOJI=<open s>,<close s>: open the emoji picker,
+    // capture it, close it, and print the resident memory at each step.
+    if let Ok(v) = std::env::var("CARGO_FTP_SHOWCASE_EMOJI") {
+        let (open, close) = v
+            .split_once(',')
+            .and_then(|(a, b)| Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?)))
+            .unwrap_or((2, 5));
+        let rss = || {
+            std::fs::read_to_string("/proc/self/status")
+                .ok()
+                .map(|s| {
+                    s.lines()
+                        .filter(|l| l.starts_with("VmRSS") || l.starts_with("RssAnon") || l.starts_with("RssFile") || l.starts_with("RssShmem"))
+                        .map(|l| l.split_whitespace().take(2).collect::<Vec<_>>().join(" "))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default()
+        };
+        let rss = std::rc::Rc::new(rss);
+        let cycles: u64 = std::env::var("CARGO_FTP_SHOWCASE_EMOJI_CYCLES").ok().and_then(|c| c.parse().ok()).unwrap_or(1);
+        for cycle in 0..cycles {
+            let base = cycle * (close + 6);
+            let (w, r) = (win.clone(), rss.clone());
+            glib::timeout_add_local_once(std::time::Duration::from_secs(base + open), move || {
+                eprintln!("emoji: cycle {cycle} before: {}", r());
+                crate::ui::emoji::pick(&w.window, |e| eprintln!("picked {e}"));
+            });
+            let (w, r) = (win.clone(), rss.clone());
+            glib::timeout_add_local_once(std::time::Duration::from_secs(base + close), move || {
+                eprintln!("emoji: cycle {cycle} open: {}", r());
+                if cycle == 0 {
+                    if let Ok(path) = std::env::var("CARGO_FTP_SHOWCASE") {
+                        capture(&w.window, &path);
+                    }
+                }
+                if let Some(d) = w.window.visible_dialog() {
+                    d.close();
+                }
+                for after in [4u64, 25] {
+                    let r = r.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_secs(after), move || {
+                        eprintln!("emoji: cycle {cycle} closed +{after}s: {}", r());
+                    });
+                }
+            });
+        }
+        return;
+    }
     let settings = std::env::var("CARGO_FTP_SHOWCASE_SETTINGS").ok();
     let w = win.clone();
     if let Some(page) = settings.clone() {

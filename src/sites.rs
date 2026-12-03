@@ -30,6 +30,9 @@ pub struct Site {
     pub color: String,
     /// Shown in the rail instead of the initials.
     pub emoji: String,
+    /// A picture shown instead of the emoji or initials: the app's own
+    /// square copy, in the config folder.
+    pub picture: String,
     pub ftp_mode: FtpMode,
     /// WebDAV: the path the site lives under.
     pub base_path: String,
@@ -58,6 +61,7 @@ impl Default for Site {
             local_path: String::new(),
             color: PALETTE[0].into(),
             emoji: String::new(),
+            picture: String::new(),
             ftp_mode: FtpMode::Passive,
             base_path: String::new(),
             region: String::new(),

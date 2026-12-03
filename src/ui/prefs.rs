@@ -34,7 +34,7 @@ pub const SIDE_PAGES: &[(&str, &[SidePage])] = &[
     (
         i18n_noop("Settings"),
         &[
-            SidePage { id: "general", title: i18n_noop("General"), icon: "preferences-system-symbolic" },
+            SidePage { id: "general", title: i18n_noop("General"), icon: "puzzle-piece-symbolic" },
             SidePage { id: "appearance", title: i18n_noop("Appearance"), icon: "preferences-desktop-appearance-symbolic" },
             SidePage { id: "browser", title: i18n_noop("File Browser"), icon: "folder-symbolic" },
             SidePage { id: "transfers", title: i18n_noop("Transfers"), icon: "network-transmit-receive-symbolic" },

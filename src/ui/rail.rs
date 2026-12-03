@@ -52,8 +52,8 @@ pub struct RailSite {
     pub id: String,
     pub name: String,
     pub address: String,
-    pub initials: String,
-    pub emoji: String,
+    /// Its initials, emoji or picture.
+    pub face: crate::ui::disc::Face,
     pub color: String,
     pub state: Option<SessionState>,
     pub transient: bool,
@@ -75,7 +75,6 @@ pub struct RailModel {
 
 pub struct Rail {
     pub root: gtk::Box,
-    css: gtk::CssProvider,
     on_event: Rc<dyn Fn(RailEvent)>,
     transfers_badge: RefCell<Option<gtk::Label>>,
 }
@@ -85,17 +84,8 @@ impl Rail {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("account-rail");
         root.set_size_request(RAIL_WIDTH, -1);
-        let css = gtk::CssProvider::new();
-        if let Some(display) = gdk::Display::default() {
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &css,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
-            );
-        }
         let rail = Rc::new(Rail {
             root,
-            css,
             on_event: Rc::new(on_event),
             transfers_badge: RefCell::new(None),
         });
@@ -135,15 +125,6 @@ impl Rail {
         while let Some(child) = self.root.first_child() {
             self.root.remove(&child);
         }
-        let mut css = String::new();
-        for s in &model.sites {
-            css.push_str(&format!(
-                ".site-color-{} {{ background-color: {}; color: white; }}\n",
-                s.id,
-                sanitize_color(&s.color)
-            ));
-        }
-        self.css.load_from_string(&css);
 
         // Quick Connect, then the sites under a rule, then Add Site.
         let list = rail_list();
@@ -239,15 +220,6 @@ impl Rail {
     }
 }
 
-/// A color from the sites file, made safe to put in a stylesheet.
-fn sanitize_color(c: &str) -> String {
-    if gdk::RGBA::parse(c).is_ok() && c.chars().all(|ch| ch.is_ascii_alphanumeric() || "#(),. %".contains(ch)) {
-        c.to_string()
-    } else {
-        crate::sites::PALETTE[0].to_string()
-    }
-}
-
 fn rail_list() -> gtk::ListBox {
     let list = gtk::ListBox::new();
     // Picks come by activation alone: GTK's own selection follows the
@@ -267,23 +239,8 @@ fn mark_picked(row: &gtk::ListBoxRow) {
 /// A site's circle: its color and initials (or emoji), and a dot for the
 /// connection.
 fn site_circle(s: &RailSite, dots: bool) -> gtk::Widget {
-    let circle = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    circle.add_css_class("account-circle");
-    circle.add_css_class(&format!("site-color-{}", s.id));
-    if s.transient {
-        circle.add_css_class("rail-transient");
-    }
-    circle.set_size_request(CIRCLE, CIRCLE);
-    circle.set_halign(gtk::Align::Center);
-    circle.set_valign(gtk::Align::Center);
-    circle.set_hexpand(false);
-    let text = if s.emoji.is_empty() { s.initials.clone() } else { s.emoji.clone() };
-    let label = gtk::Label::new(Some(&text));
-    label.add_css_class(if s.emoji.is_empty() { "rail-initials" } else { "rail-emoji" });
-    label.set_hexpand(true);
-    label.set_halign(gtk::Align::Center);
-    label.set_valign(gtk::Align::Center);
-    circle.append(&label);
+    // Drawn once into pixels, the letters centred on their ink.
+    let circle = crate::ui::disc::picture(&s.face, &s.color, CIRCLE, s.transient);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&circle));
     if dots {

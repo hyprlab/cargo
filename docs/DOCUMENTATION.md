@@ -14,6 +14,10 @@ Click **+** in the rail (or press Ctrl+N). Pick the protocol, then fill in:
 - **Folders**: where the server pane opens, and where this computer's pane
   goes when the site connects. Both are optional.
 
+Under **Rail**, pick the circle's color, and an emoji or a picture to show in
+place of the initials. A picture is copied into Cargo's settings folder,
+cropped square, so moving or deleting the original changes nothing.
+
 **Test Connection** at the foot of the editor connects with what is filled in
 and says where the server starts, or why it failed.
 

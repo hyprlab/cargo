@@ -47,9 +47,12 @@ pub struct SiteForm {
     region: adw::EntryRow,
     path_style: adw::SwitchRow,
     color: RefCell<String>,
-    emoji: adw::EntryRow,
-    preview_label: gtk::Label,
-    preview_css: gtk::CssProvider,
+    emoji: RefCell<String>,
+    emoji_row: adw::ActionRow,
+    /// The site's own copy of its picture (see `disc::store_picture`).
+    picture: RefCell<String>,
+    picture_row: adw::ActionRow,
+    preview: adw::Bin,
     test_row: adw::ActionRow,
     ftp_group: adw::PreferencesGroup,
     tls_group: adw::PreferencesGroup,
@@ -84,18 +87,9 @@ impl SiteForm {
         let page = adw::PreferencesPage::new();
 
         // The circle, as the rail will show it.
-        let preview_css = gtk::CssProvider::new();
-        if let Some(d) = gtk::gdk::Display::default() {
-            gtk::style_context_add_provider_for_display(&d, &preview_css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
-        }
-        let preview = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        preview.add_css_class("site-preview-disc");
+        let preview = adw::Bin::new();
         preview.set_halign(gtk::Align::Center);
-        preview.set_size_request(72, 72);
-        let preview_label = gtk::Label::new(None);
-        preview_label.set_hexpand(true);
-        preview_label.add_css_class("site-preview-label");
-        preview.append(&preview_label);
+        preview.add_css_class("site-preview");
         let head = adw::PreferencesGroup::new();
         head.add(&preview);
         page.add(&head);
@@ -204,14 +198,34 @@ impl SiteForm {
         swatches.set_margin_bottom(6);
         let color_row = adw::ActionRow::new();
         color_row.set_title(&i18n("Color"));
-        let emoji = entry_row(&i18n("Emoji"), &site.emoji);
-        emoji.set_max_length(8);
+        // An emoji or a picture in place of the initials.
+        let emoji_row = adw::ActionRow::new();
+        emoji_row.set_title(&i18n("Emoji"));
+        let emoji_btn = gtk::Button::with_label(&i18n("Choose…"));
+        emoji_btn.set_valign(gtk::Align::Center);
+        let emoji_clear = gtk::Button::from_icon_name("edit-clear-symbolic");
+        emoji_clear.add_css_class("flat");
+        emoji_clear.set_valign(gtk::Align::Center);
+        emoji_clear.set_tooltip_text(Some(&i18n("Clear")));
+        emoji_row.add_suffix(&emoji_clear);
+        emoji_row.add_suffix(&emoji_btn);
+        let picture_row = adw::ActionRow::new();
+        picture_row.set_title(&i18n("Picture"));
+        let picture_btn = gtk::Button::with_label(&i18n("Choose…"));
+        picture_btn.set_valign(gtk::Align::Center);
+        let picture_clear = gtk::Button::from_icon_name("edit-clear-symbolic");
+        picture_clear.add_css_class("flat");
+        picture_clear.set_valign(gtk::Align::Center);
+        picture_clear.set_tooltip_text(Some(&i18n("Clear")));
+        picture_row.add_suffix(&picture_clear);
+        picture_row.add_suffix(&picture_btn);
         look.add(&color_row);
         let sw_holder = adw::PreferencesRow::new();
         sw_holder.set_activatable(false);
         sw_holder.set_child(Some(&swatches));
         look.add(&sw_holder);
-        look.add(&emoji);
+        look.add(&emoji_row);
+        look.add(&picture_row);
         page.add(&look);
 
         let test = adw::PreferencesGroup::new();
@@ -222,6 +236,7 @@ impl SiteForm {
         test.add(&test_row);
         page.add(&test);
 
+        let (site_emoji, site_picture) = (site.emoji.clone(), site.picture.clone());
         let form = Rc::new(SiteForm {
             page,
             key_path: RefCell::new(site.key_path.clone()),
@@ -245,9 +260,11 @@ impl SiteForm {
             s3_service,
             region,
             path_style,
-            emoji,
-            preview_label,
-            preview_css,
+            emoji: RefCell::new(site_emoji),
+            emoji_row,
+            picture: RefCell::new(site_picture),
+            picture_row,
+            preview,
             test_row,
             ftp_group,
             tls_group,
@@ -272,6 +289,7 @@ impl SiteForm {
             swatches.append(&b);
         }
         form.wire(&key_btn, &local_btn, &local_clear);
+        form.wire_face(&emoji_btn, &emoji_clear, &picture_btn, &picture_clear);
         form.protocol_changed(false);
         form.load_secret();
         form.changed();
@@ -285,7 +303,7 @@ impl SiteForm {
                 me.changed();
             }
         };
-        for row in [&self.name, &self.host, &self.user, &self.emoji, &self.remote_path, &self.base_path, &self.region] {
+        for row in [&self.name, &self.host, &self.user, &self.remote_path, &self.base_path, &self.region] {
             let on = on.clone();
             row.connect_changed(move |_| on());
         }
@@ -356,6 +374,71 @@ impl SiteForm {
         self.test_row.connect_activated(move |_| {
             if let Some(me) = me.upgrade() {
                 me.test();
+            }
+        });
+    }
+
+    /// The emoji picker and the picture chooser. One replaces the other.
+    fn wire_face(
+        self: &Rc<Self>,
+        emoji_btn: &gtk::Button,
+        emoji_clear: &gtk::Button,
+        picture_btn: &gtk::Button,
+        picture_clear: &gtk::Button,
+    ) {
+        let me = Rc::downgrade(self);
+        emoji_btn.connect_clicked(move |b| {
+            let m = me.clone();
+            crate::ui::emoji::pick(b, move |e| {
+                if let Some(me) = m.upgrade() {
+                    *me.emoji.borrow_mut() = e;
+                    me.picture.borrow_mut().clear();
+                    me.changed();
+                }
+            });
+        });
+        let me = Rc::downgrade(self);
+        emoji_clear.connect_clicked(move |_| {
+            if let Some(me) = me.upgrade() {
+                me.emoji.borrow_mut().clear();
+                me.changed();
+            }
+        });
+        let me = Rc::downgrade(self);
+        picture_btn.connect_clicked(move |_| {
+            let Some(me) = me.upgrade() else { return };
+            let filter = gtk::FileFilter::new();
+            filter.set_name(Some(&i18n("Pictures")));
+            filter.add_pixbuf_formats();
+            let filters = gio::ListStore::new::<gtk::FileFilter>();
+            filters.append(&filter);
+            let dialog = gtk::FileDialog::new();
+            dialog.set_title(&i18n("Choose a Picture"));
+            dialog.set_filters(Some(&filters));
+            let m = Rc::downgrade(&me);
+            dialog.open(crate::ui::active_window().as_ref(), gio::Cancellable::NONE, move |r| {
+                let (Ok(f), Some(me)) = (r, m.upgrade()) else { return };
+                let Some(path) = f.path() else { return };
+                let id = me.site.borrow().id.clone();
+                match crate::ui::disc::store_picture(&id, &path) {
+                    Ok(stored) => {
+                        *me.picture.borrow_mut() = stored.to_string_lossy().into_owned();
+                        me.emoji.borrow_mut().clear();
+                        me.picture_row.remove_css_class("error");
+                    }
+                    Err(e) => {
+                        me.picture_row.add_css_class("error");
+                        tracing::warn!("picture {path:?}: {e}");
+                    }
+                }
+                me.changed();
+            });
+        });
+        let me = Rc::downgrade(self);
+        picture_clear.connect_clicked(move |_| {
+            if let Some(me) = me.upgrade() {
+                me.picture.borrow_mut().clear();
+                me.changed();
             }
         });
     }
@@ -437,12 +520,11 @@ impl SiteForm {
 
     fn changed(&self) {
         let site = self.collect().0;
-        let text = if site.emoji.is_empty() { site.initials() } else { site.emoji.clone() };
-        self.preview_label.set_text(&text);
-        self.preview_css.load_from_string(&format!(
-            ".site-preview-disc {{ background-color: {}; color: white; }}",
-            if gtk::gdk::RGBA::parse(&site.color).is_ok() { site.color.as_str() } else { PALETTE[0] }
-        ));
+        let face = crate::ui::disc::Face::of(&site);
+        self.preview.set_child(Some(&crate::ui::disc::picture(&face, &site.color, 72, false)));
+        self.emoji_row.set_subtitle(&if site.emoji.is_empty() { i18n("None") } else { site.emoji.clone() });
+        self.picture_row
+            .set_subtitle(&if site.picture.is_empty() { i18n("None") } else { i18n("Chosen") });
         self.key_row.set_subtitle(&if site.key_path.is_empty() { i18n("None chosen") } else { site.key_path.clone() });
         self.local_row.set_subtitle(&if site.local_path.is_empty() {
             i18n("Stays where it is")
@@ -487,7 +569,8 @@ impl SiteForm {
         s.region = self.region.text().trim().to_string();
         s.path_style = self.path_style.is_active();
         s.color = self.color.borrow().clone();
-        s.emoji = self.emoji.text().trim().to_string();
+        s.emoji = self.emoji.borrow().clone();
+        s.picture = self.picture.borrow().clone();
         let secret = self.secret_dirty.get().then(|| self.secret.text().to_string());
         (s, secret)
     }

@@ -1,9 +1,11 @@
 //! The window and everything in it.
 
 pub mod dialogs;
+pub mod disc;
 pub mod drawer;
 pub mod edit;
 pub mod editor;
+pub mod emoji;
 pub mod pane;
 pub mod prefs;
 pub mod prompts;

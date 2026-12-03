@@ -44,6 +44,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 base64 = "0.22"
 regex = "1"
 glob = "0.3"
+# Drawing the site circles: the initials centred on their ink, and an emoji
+# or a picture, once, into a texture.
+pangocairo = "0.20"
+# malloc_trim after the emoji picker closes.
+libc = "0.2"
 
 [build-dependencies]
 glib-build-tools = "0.20"

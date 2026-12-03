@@ -710,6 +710,9 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+msgid "The picture could not be read."
+msgstr ""
+
 msgid "All Connections"
 msgstr ""
 
@@ -901,6 +904,9 @@ msgstr ""
 msgid "Emoji"
 msgstr ""
 
+msgid "Picture"
+msgstr ""
+
 msgid "Test Connection"
 msgstr ""
 
@@ -908,6 +914,12 @@ msgid "Choose a Key File"
 msgstr ""
 
 msgid "Choose a Folder"
+msgstr ""
+
+msgid "Pictures"
+msgstr ""
+
+msgid "Choose a Picture"
 msgstr ""
 
 msgid "Endpoint"
@@ -920,6 +932,12 @@ msgid "Secret Access Key"
 msgstr ""
 
 msgid "Key Passphrase"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Chosen"
 msgstr ""
 
 msgid "None chosen"
@@ -944,6 +962,15 @@ msgid "Add"
 msgstr ""
 
 msgid "Save"
+msgstr ""
+
+msgid "Choose an Emoji"
+msgstr ""
+
+msgid "Search emoji"
+msgstr ""
+
+msgid "No Results"
 msgstr ""
 
 msgid "New Folder…"
@@ -1311,9 +1338,6 @@ msgid "Search Settings"
 msgstr ""
 
 msgid "Search settings"
-msgstr ""
-
-msgid "No Results"
 msgstr ""
 
 msgid "Server Key Changed"
