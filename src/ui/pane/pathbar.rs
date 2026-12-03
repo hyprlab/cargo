@@ -191,9 +191,9 @@ impl PathBar {
                 content.append(&gtk::Image::from_icon_name(icon));
             }
             if !name.is_empty() {
+                // Whole names: a long path scrolls to its end instead of
+                // squeezing every crumb to an ellipsis.
                 let l = gtk::Label::new(Some(&name));
-                l.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-                l.set_max_width_chars(24);
                 content.append(&l);
             }
             b.set_child(Some(&content));

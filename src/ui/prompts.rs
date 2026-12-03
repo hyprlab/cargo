@@ -47,7 +47,8 @@ fn mono(text: &str) -> gtk::Label {
     let l = gtk::Label::new(Some(text));
     l.add_css_class("monospace");
     l.add_css_class("fingerprint");
-    l.set_selectable(true);
+    // Not selectable: a selectable label takes the dialog's first focus and
+    // shows the fingerprint selected, which reads as something to act on.
     l.set_wrap(true);
     l.set_wrap_mode(gtk::pango::WrapMode::Char);
     l.set_justify(gtk::Justification::Center);
