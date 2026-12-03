@@ -177,7 +177,7 @@ pub fn open_window(parent: &gtk::Window) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     // The page runs up under the flat header bar (see below): only the
     // close button sits beside the icon, not a bar's height above it.
-    page.set_margin_top(12);
+    page.set_margin_top(22);
     page.set_margin_bottom(12);
     identity(&page);
     let info = boxed_list();
