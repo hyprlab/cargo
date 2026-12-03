@@ -37,6 +37,7 @@ for arg in "$@"; do
 done
 
 MANIFEST="$ROOT/$APP_ID.yml"
+mkdir -p dist packaging/out
 if [ "$LOCAL" = 1 ]; then
     MANIFEST="$(tools/local-manifest.sh "$ROOT/dist/$APP_ID.local.yml" "$ROOT/$APP_ID.yml")"
 elif ! grep -q "^        commit: " "$ROOT/$APP_ID.yml"; then
