@@ -97,7 +97,7 @@ impl Prefs {
     fn new(win: &Rc<Win>) -> Rc<Prefs> {
         let window = adw::Window::new();
         window.set_title(Some(&i18n("Settings")));
-        window.set_default_size(920, 848);
+        window.set_default_size(920, 568);
         window.set_modal(false);
         window.set_hide_on_close(true);
         window.set_transient_for(Some(&win.window));
