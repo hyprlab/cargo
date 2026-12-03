@@ -659,7 +659,7 @@ msgstr ""
 msgid "Release Notes"
 msgstr ""
 
-msgid "A file transfer client for GNOME"
+msgid "A GNOME-native file transfer client"
 msgstr ""
 
 msgid "Project"

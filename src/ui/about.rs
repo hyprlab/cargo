@@ -93,7 +93,7 @@ fn identity(page: &gtk::Box) {
     version.set_halign(gtk::Align::Center);
     version.set_margin_top(8);
     page.append(&version);
-    let desc = gtk::Label::new(Some(&i18n("A file transfer client for GNOME")));
+    let desc = gtk::Label::new(Some(&i18n("A GNOME-native file transfer client")));
     desc.set_wrap(true);
     desc.set_justify(gtk::Justification::Center);
     desc.add_css_class("dim-label");
