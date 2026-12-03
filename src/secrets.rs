@@ -42,3 +42,21 @@ pub fn store(site_id: &str, secret: &str) {
 pub fn remove(site_id: &str) {
     store(site_id, "");
 }
+
+/// Secrets typed into Quick Connect: kept in memory for the session only,
+/// never written to the keyring.
+fn transient_store() -> &'static std::sync::Mutex<std::collections::HashMap<String, String>> {
+    static S: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, String>>> =
+        std::sync::OnceLock::new();
+    S.get_or_init(Default::default)
+}
+
+pub fn set_transient(site_id: &str, secret: &str) {
+    if let Ok(mut m) = transient_store().lock() {
+        m.insert(site_id.to_string(), secret.to_string());
+    }
+}
+
+pub fn transient(site_id: &str) -> Option<String> {
+    transient_store().lock().ok()?.get(site_id).cloned()
+}

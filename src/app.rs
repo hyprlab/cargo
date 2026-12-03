@@ -1,0 +1,60 @@
+//! The application: one window, the stylesheet, and the loop that hands
+//! the runtime's events to the window.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gdk, gio, glib};
+
+use crate::ui::window::Win;
+
+pub fn run() -> glib::ExitCode {
+    crate::i18n::init();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_env("CARGO_FTP_LOG")
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn")),
+        )
+        .init();
+    let events = Rc::new(RefCell::new(Some(crate::runtime::init())));
+    gtk::Window::set_default_icon_name(crate::APP_ID);
+    let app = adw::Application::builder()
+        .application_id(crate::APP_ID)
+        .build();
+    app.connect_startup(|app| {
+        let css = gtk::CssProvider::new();
+        css.load_from_string(include_str!("styles.css"));
+        if let Some(display) = gdk::Display::default() {
+            gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
+        crate::ui::prefs::apply_color_scheme_now();
+        let quit = gio::SimpleAction::new("quit", None);
+        let a = app.clone();
+        quit.connect_activate(move |_, _| {
+            for w in a.windows() {
+                w.close();
+            }
+            a.quit();
+        });
+        app.add_action(&quit);
+    });
+    app.connect_activate(move |app| {
+        if let Some(w) = app.active_window() {
+            w.present();
+            return;
+        }
+        let win = Win::new(app);
+        if let Some(rx) = events.borrow_mut().take() {
+            let w = win.clone();
+            glib::spawn_future_local(async move {
+                while let Ok(ev) = rx.recv().await {
+                    w.handle_event(ev);
+                }
+            });
+        }
+        win.window.present();
+        crate::ui::showcase::arm(&win);
+    });
+    app.run()
+}

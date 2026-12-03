@@ -1,0 +1,269 @@
+/* The rail's column: the sidebar's ground, a strip of centred circles. */
+.rail-pane {
+  background-color: @sidebar_bg_color;
+  color: @sidebar_fg_color;
+}
+headerbar.rail-header {
+  background-color: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+  min-height: 46px;
+}
+
+.account-rail-list {
+  background-color: transparent;
+}
+.account-rail-list > row.account-rail-row {
+  min-height: 0;
+  padding: 6px 0;
+  margin: 0 0 4px;
+}
+.account-rail-list > row,
+.account-rail-list > row:hover,
+.account-rail-list > row:active,
+.account-rail-list > row:selected,
+.account-rail-list > row:selected:hover {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* The bar at the window's edge marking the item on screen: short under the
+   pointer, long while picked. */
+.rail-edge-marker {
+  min-width: 4px;
+  min-height: 0;
+  border-radius: 0 4px 4px 0;
+  background-color: currentColor;
+  opacity: 0;
+  transition: min-height 200ms ease-out, opacity 200ms ease-out;
+}
+.rail-edge-marker:dir(rtl) {
+  border-radius: 4px 0 0 4px;
+}
+.account-rail-list > row:hover .rail-edge-marker {
+  min-height: 16px;
+  opacity: 1;
+}
+.account-rail-list > row.rail-picked .rail-edge-marker {
+  min-height: 34px;
+  opacity: 1;
+}
+
+.account-circle {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 17px;
+}
+.account-circle.settings-site-disc {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 0.85em;
+}
+.rail-initials {
+  font-weight: 800;
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+}
+.rail-emoji {
+  font-size: 1.2em;
+}
+/* A Quick Connect site: the circle drawn as a ring until it is kept. */
+.account-circle.rail-transient {
+  background-color: transparent;
+  color: @sidebar_fg_color;
+  box-shadow: inset 0 0 0 2px alpha(currentColor, 0.45);
+}
+.account-circle.rail-quick,
+.account-circle.rail-add {
+  background-color: alpha(currentColor, 0.08);
+}
+.account-circle.rail-add {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 2px alpha(currentColor, 0.18);
+}
+.account-rail-list > row:hover .account-circle.rail-quick,
+.account-rail-list > row:hover .account-circle.rail-add {
+  background-color: alpha(currentColor, 0.14);
+}
+
+/* The connection's dot on a circle's corner, ringed in the rail's ground. */
+.rail-dot {
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 7px;
+  margin: 0 -2px -2px 0;
+  border: 2px solid @sidebar_bg_color;
+}
+.rail-dot.connected {
+  background-color: @success_color;
+}
+.rail-dot.connecting {
+  background-color: @warning_color;
+}
+.rail-dot.failed {
+  background-color: @error_color;
+}
+
+.rail-badge {
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  border-radius: 9999px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0 4px;
+  font-size: 0.7em;
+  font-weight: 700;
+  margin: -6px -10px 0 0;
+}
+
+.rail-rule {
+  min-height: 1px;
+  margin: 4px 12px 0 12px;
+  opacity: 0.5;
+}
+.account-rail .rail-divider {
+  margin-bottom: 8px;
+}
+.account-rail .rail-settings-rule {
+  margin-top: 0;
+  margin-bottom: 3px;
+}
+
+/* The name beside a strip item under the pointer: drawn by hover_label. */
+.rail-hover-label > contents {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.rail-hover-shape {
+  color: @popover_bg_color;
+}
+
+/* The panes. */
+.pane-header {
+  padding: 4px 6px;
+  border-bottom: 1px solid alpha(currentColor, 0.1);
+  background-color: alpha(currentColor, 0.02);
+}
+.file-pane.active-pane .pane-header {
+  background-color: alpha(@accent_bg_color, 0.08);
+}
+.path-crumbs button.crumb {
+  padding: 2px 8px;
+  min-height: 26px;
+}
+.path-crumbs button.crumb.current {
+  font-weight: 700;
+}
+.path-crumbs .crumb-sep {
+  margin: 0 1px;
+}
+.pane-loading {
+  min-height: 3px;
+}
+.pane-loading trough,
+.pane-loading progress {
+  min-height: 3px;
+}
+columnview.file-list > listview > row > cell {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+paned.panes > separator {
+  background-color: alpha(currentColor, 0.15);
+}
+
+/* The drawer of transfers and console. */
+.drawer-header {
+  padding: 4px 8px;
+}
+.drawer {
+  background-color: @view_bg_color;
+}
+.transfer-row {
+  padding: 8px 12px;
+}
+.transfer-bar trough,
+.transfer-bar progress {
+  min-height: 4px;
+}
+.transfer-icon {
+  color: alpha(currentColor, 0.7);
+}
+.transfers-list {
+  background-color: transparent;
+}
+.console-view {
+  font-size: 0.9em;
+}
+.console-view text {
+  background-color: @view_bg_color;
+}
+
+/* The status bar. */
+.statusbar {
+  padding: 2px 10px;
+  min-height: 28px;
+  font-size: 0.9em;
+}
+.statusbar button {
+  min-height: 24px;
+  padding: 0 8px;
+}
+
+/* Settings. */
+.settings-side-heading {
+  padding: 14px 12px 4px 12px;
+}
+.settings-side-heading:first-child {
+  padding-top: 6px;
+}
+.settings-side > row {
+  min-height: 36px;
+}
+.settings-search-hit {
+  background-color: alpha(@accent_bg_color, 0.18);
+  border-radius: 12px;
+  transition: background-color 400ms ease-out;
+}
+
+/* The site editor: the circle at the top and the color swatches. */
+.site-preview-disc {
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 36px;
+  margin-bottom: 6px;
+}
+.site-preview-label {
+  font-size: 1.8em;
+  font-weight: 800;
+}
+button.color-swatch {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 14px;
+  margin: 2px;
+}
+button.swatch-3584e4 { background: #3584e4; }
+button.swatch-2190a4 { background: #2190a4; }
+button.swatch-3a944a { background: #3a944a; }
+button.swatch-c88800 { background: #c88800; }
+button.swatch-ed5b00 { background: #ed5b00; }
+button.swatch-e62d42 { background: #e62d42; }
+button.swatch-d56199 { background: #d56199; }
+button.swatch-9141ac { background: #9141ac; }
+button.swatch-6f8396 { background: #6f8396; }
+button.swatch-986a44 { background: #986a44; }
+
+.fingerprint {
+  font-size: 0.9em;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: alpha(currentColor, 0.06);
+}

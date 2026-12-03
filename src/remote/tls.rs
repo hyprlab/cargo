@@ -266,6 +266,11 @@ fn describe(e: &rustls::Error) -> String {
                 i18n("It was issued for a different server name.")
             }
             C::Revoked => i18n("It has been revoked."),
+            // `openssl req -x509` makes a CA certificate and serves it as
+            // the server's own: the usual shape of a self-signed server.
+            C::Other(o) if format!("{o:?}").contains("CaUsedAsEndEntity") => {
+                i18n("It is self-signed or issued by an unknown authority.")
+            }
             other => format!("{other:?}"),
         },
         other => other.to_string(),

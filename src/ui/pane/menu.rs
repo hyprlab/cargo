@@ -1,0 +1,511 @@
+//! What can be done to a pane's files: the right-click menu, the pane's
+//! own actions, and dragging files between the panes (or in from Files).
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gdk, gio, glib};
+
+use super::{Pane, Side, Source};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
+use crate::remote::local::LocalBackend;
+use crate::remote::{Backend, Entry, Result};
+use crate::runtime;
+use crate::ui::dialogs;
+
+pub fn install(pane: &Rc<Pane>) {
+    let group = gio::SimpleActionGroup::new();
+    let add = |name: &str, f: fn(&Rc<Pane>)| {
+        let a = gio::SimpleAction::new(name, None);
+        let me = Rc::downgrade(pane);
+        a.connect_activate(move |_, _| {
+            if let Some(me) = me.upgrade() {
+                f(&me);
+            }
+        });
+        group.add_action(&a);
+    };
+    add("open", |p| p.open_selected());
+    add("transfer", |p| {
+        if let Some(win) = p.win.borrow().upgrade() {
+            win.transfer_selection(p.side);
+        }
+    });
+    add("edit", |p| {
+        if let (Some(win), Some(e)) = (p.win.borrow().upgrade(), p.selected().into_iter().next()) {
+            win.edit_remote(e);
+        }
+    });
+    add("new-folder", |p| p.new_folder());
+    add("rename", |p| p.rename());
+    add("delete", |p| p.delete());
+    add("info", |p| p.info());
+    add("copy-path", |p| p.copy_path());
+    add("show-in-files", |p| p.show_in_files());
+    add("reload", |p| p.reload());
+    add("filter", |p| p.toggle_filter());
+    add("go-up", |p| p.go_up());
+    add("select-all", |p| {
+        p.selection.select_all();
+    });
+    let ctx = gio::SimpleAction::new("context", Some(glib::VariantTy::UINT32));
+    let me = Rc::downgrade(pane);
+    ctx.connect_activate(move |_, v| {
+        let (Some(me), Some(pos)) = (me.upgrade(), v.and_then(|v| v.get::<u32>())) else {
+            return;
+        };
+        if !me.selection.is_selected(pos) {
+            me.selection.select_item(pos, true);
+        }
+        me.popup_menu(true);
+    });
+    group.add_action(&ctx);
+    pane.root.insert_action_group("pane", Some(&group));
+
+    // Where the last right click was, for the menu to point at; a right
+    // click on no row at all opens the folder's menu.
+    let at = gtk::GestureClick::new();
+    at.set_button(gdk::BUTTON_SECONDARY);
+    at.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let me = Rc::downgrade(pane);
+    at.connect_pressed(move |_, _, x, y| {
+        if let Some(me) = me.upgrade() {
+            me.menu_at.set((x, y));
+        }
+    });
+    pane.view.add_controller(at);
+    let empty = gtk::GestureClick::new();
+    empty.set_button(gdk::BUTTON_SECONDARY);
+    let me = Rc::downgrade(pane);
+    empty.connect_pressed(move |g, _, _, _| {
+        if let Some(me) = me.upgrade() {
+            g.set_state(gtk::EventSequenceState::Claimed);
+            me.selection.unselect_all();
+            me.popup_menu(false);
+        }
+    });
+    pane.view.add_controller(empty);
+
+    let keys = gtk::EventControllerKey::new();
+    let me = Rc::downgrade(pane);
+    keys.connect_key_pressed(move |_, key, _, mods| {
+        let Some(me) = me.upgrade() else { return glib::Propagation::Proceed };
+        let plain = !mods.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK);
+        match key {
+            gdk::Key::Delete | gdk::Key::KP_Delete if plain => me.delete(),
+            gdk::Key::F2 if plain => me.rename(),
+            gdk::Key::BackSpace if plain => me.go_up(),
+            _ => return glib::Propagation::Proceed,
+        }
+        glib::Propagation::Stop
+    });
+    pane.view.add_controller(keys);
+
+    pane.pathbar.menu.set_menu_model(Some(&folder_menu(pane.side)));
+    install_dnd(pane);
+}
+
+fn folder_menu(side: Side) -> gio::Menu {
+    let menu = gio::Menu::new();
+    let first = gio::Menu::new();
+    first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
+    first.append(Some(&i18n("Filter…")), Some("pane.filter"));
+    menu.append_section(None, &first);
+    let second = gio::Menu::new();
+    second.append(Some(&i18n("Show Hidden Files")), Some("win.show-hidden"));
+    second.append(Some(&i18n("Synchronize…")), Some("win.synchronize"));
+    if side == Side::Local {
+        second.append(Some(&i18n("Open in Files")), Some("pane.show-in-files"));
+    }
+    menu.append_section(None, &second);
+    menu
+}
+
+impl Pane {
+    fn popup_menu(self: &Rc<Self>, on_rows: bool) {
+        let sel = self.selected();
+        let remote = self.side == Side::Remote;
+        let connected = self
+            .win
+            .borrow()
+            .upgrade()
+            .is_some_and(|w| w.remote.is_connected());
+        let menu = gio::Menu::new();
+        if on_rows && !sel.is_empty() {
+            let open = gio::Menu::new();
+            let one_file = sel.len() == 1 && !sel[0].is_dir;
+            if remote {
+                open.append(Some(&i18n("Download")), Some("pane.transfer"));
+                if one_file {
+                    open.append(Some(&i18n("Open in Editor")), Some("pane.edit"));
+                }
+            } else {
+                if sel.len() == 1 {
+                    open.append(Some(&i18n("Open")), Some("pane.open"));
+                }
+                if connected {
+                    open.append(Some(&i18n("Upload")), Some("pane.transfer"));
+                }
+            }
+            menu.append_section(None, &open);
+            let change = gio::Menu::new();
+            if sel.len() == 1 {
+                change.append(Some(&i18n("Rename…")), Some("pane.rename"));
+            }
+            change.append(
+                Some(&if remote { i18n("Delete…") } else { i18n("Move to Trash") }),
+                Some("pane.delete"),
+            );
+            menu.append_section(None, &change);
+            let more = gio::Menu::new();
+            more.append(Some(&i18n("Copy Path")), Some("pane.copy-path"));
+            if sel.len() == 1 {
+                more.append(
+                    Some(&if remote { i18n("Info and Permissions") } else { i18n("Properties") }),
+                    Some("pane.info"),
+                );
+            }
+            menu.append_section(None, &more);
+        } else {
+            let first = gio::Menu::new();
+            first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
+            first.append(Some(&i18n("Reload")), Some("pane.reload"));
+            first.append(Some(&i18n("Select All")), Some("pane.select-all"));
+            menu.append_section(None, &first);
+            let second = gio::Menu::new();
+            second.append(Some(&i18n("Copy Path")), Some("pane.copy-path"));
+            second.append(Some(&i18n("Show Hidden Files")), Some("win.show-hidden"));
+            menu.append_section(None, &second);
+        }
+        let pop = gtk::PopoverMenu::from_model(Some(&menu));
+        pop.set_has_arrow(false);
+        pop.set_halign(gtk::Align::Start);
+        pop.set_parent(&self.view);
+        let (x, y) = self.menu_at.get();
+        pop.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+        pop.connect_closed(|p| {
+            let p = p.clone();
+            glib::idle_add_local_once(move || p.unparent());
+        });
+        pop.popup();
+    }
+
+    pub fn open_selected(self: &Rc<Self>) {
+        let Some(e) = self.selected().into_iter().next() else { return };
+        if e.is_dir {
+            let p = self.path_of(&e.name);
+            self.go(&p);
+        } else if self.side == Side::Local {
+            let file = gio::File::for_path(self.path_of(&e.name));
+            let launcher = gtk::FileLauncher::new(Some(&file));
+            launcher.launch(crate::ui::active_window().as_ref(), gio::Cancellable::NONE, |r| {
+                if let Err(e) = r {
+                    tracing::debug!("launch: {e}");
+                }
+            });
+        } else if let Some(win) = self.win.borrow().upgrade() {
+            win.activate_file(Side::Remote, e);
+        }
+    }
+
+    pub fn new_folder(self: &Rc<Self>) {
+        if !self.is_connected() || self.cwd().is_empty() {
+            return;
+        }
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let Some(name) = dialogs::ask_name(
+                &i18n("New Folder"),
+                "",
+                &i18n("Create"),
+                &me.existing_names(),
+            )
+            .await
+            else {
+                return;
+            };
+            let path = me.path_of(&name);
+            match op(&me.source(), Op::Mkdir(path)).await {
+                Ok(()) => {
+                    me.after_change(Some(name));
+                }
+                Err(e) => me.report(&i18n_f("Could not create the folder: {reason}", &[("reason", &e.message)])),
+            }
+        });
+    }
+
+    pub fn rename(self: &Rc<Self>) {
+        let sel = self.selected();
+        let [e] = sel.as_slice() else { return };
+        let old = e.name.clone();
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let others: Vec<String> = me.existing_names().into_iter().filter(|n| *n != old).collect();
+            let Some(name) = dialogs::ask_name(&i18n("Rename"), &old, &i18n("Rename"), &others).await else {
+                return;
+            };
+            if name == old {
+                return;
+            }
+            let (from, to) = (me.path_of(&old), me.path_of(&name));
+            match op(&me.source(), Op::Rename(from, to)).await {
+                Ok(()) => me.after_change(Some(name)),
+                Err(e) => me.report(&i18n_f("Could not rename “{name}”: {reason}", &[("name", &old), ("reason", &e.message)])),
+            }
+        });
+    }
+
+    pub fn delete(self: &Rc<Self>) {
+        let sel = self.selected();
+        if sel.is_empty() {
+            return;
+        }
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            if me.side == Side::Local {
+                me.trash(sel).await;
+                return;
+            }
+            let ask = crate::config::get().confirm_delete;
+            if ask {
+                let heading = match sel.as_slice() {
+                    [one] => i18n_f("Delete “{name}”?", &[("name", &one.name)]),
+                    many => ni18n_f(
+                        "Delete {n} Item?",
+                        "Delete {n} Items?",
+                        many.len() as u32,
+                        &[("n", &many.len().to_string())],
+                    ),
+                };
+                let body = if sel.iter().any(|e| e.is_dir) {
+                    i18n("Folders are deleted with everything in them. This cannot be undone.")
+                } else {
+                    i18n("Deleted files cannot be recovered.")
+                };
+                if !dialogs::confirm(&heading, &body, &i18n("Delete"), true).await {
+                    return;
+                }
+            }
+            let items: Vec<(String, bool)> = sel
+                .iter()
+                .map(|e| (me.path_of(&e.name), e.is_dir && !e.is_link))
+                .collect();
+            if let Some(win) = me.win.borrow().upgrade() {
+                win.set_busy(&ni18n_f(
+                    "Deleting {n} item",
+                    "Deleting {n} items",
+                    items.len() as u32,
+                    &[("n", &items.len().to_string())],
+                ));
+            }
+            let result = op(&me.source(), Op::Remove(items)).await;
+            if let Some(win) = me.win.borrow().upgrade() {
+                win.clear_busy();
+            }
+            match result {
+                Ok(()) => me.after_change(None),
+                Err(e) => {
+                    me.report(&i18n_f("Could not delete: {reason}", &[("reason", &e.message)]));
+                    me.reload();
+                }
+            }
+        });
+    }
+
+    async fn trash(self: &Rc<Self>, sel: Vec<Entry>) {
+        let mut failed = None;
+        for e in &sel {
+            let file = gio::File::for_path(self.path_of(&e.name));
+            if let Err(err) = file.trash_future(glib::Priority::DEFAULT).await {
+                failed = Some(err.to_string());
+            }
+        }
+        if let Some(msg) = failed {
+            self.report(&i18n_f("Could not move to the Trash: {reason}", &[("reason", &msg)]));
+        }
+        self.after_change(None);
+    }
+
+    pub fn info(self: &Rc<Self>) {
+        let sel = self.selected();
+        let [e] = sel.as_slice() else { return };
+        let path = self.path_of(&e.name);
+        let can_chmod = match &*self.source.borrow() {
+            Source::Local => true,
+            Source::Remote { session, .. } => session.caps.chmod,
+            Source::None => false,
+        };
+        let me = self.clone();
+        let e = e.clone();
+        glib::spawn_future_local(async move {
+            let Some(mode) = dialogs::info(&e, &path, me.side == Side::Remote, can_chmod).await else {
+                return;
+            };
+            match op(&me.source(), Op::Chmod(vec![path], mode)).await {
+                Ok(()) => me.after_change(Some(e.name.clone())),
+                Err(err) => me.report(&i18n_f(
+                    "Could not change the permissions: {reason}",
+                    &[("reason", &err.message)],
+                )),
+            }
+        });
+    }
+
+    pub fn copy_path(&self) {
+        let sel = self.selected();
+        let text = if sel.is_empty() {
+            self.cwd()
+        } else {
+            sel.iter().map(|e| self.path_of(&e.name)).collect::<Vec<_>>().join("\n")
+        };
+        if let Some(display) = gdk::Display::default() {
+            display.clipboard().set_text(&text);
+        }
+    }
+
+    pub fn show_in_files(&self) {
+        let sel = self.selected();
+        let file = match sel.first() {
+            Some(e) => gio::File::for_path(self.path_of(&e.name)),
+            None => gio::File::for_path(self.cwd()),
+        };
+        let launcher = gtk::FileLauncher::new(Some(&file));
+        let win = crate::ui::active_window();
+        if sel.is_empty() {
+            launcher.launch(win.as_ref(), gio::Cancellable::NONE, |_| {});
+        } else {
+            launcher.open_containing_folder(win.as_ref(), gio::Cancellable::NONE, |_| {});
+        }
+    }
+
+    fn existing_names(&self) -> Vec<String> {
+        (0..self.store.n_items())
+            .filter_map(|i| self.store.item(i).and_downcast::<glib::BoxedAnyObject>())
+            .map(|b| b.borrow::<super::Row>().entry.name.clone())
+            .collect()
+    }
+
+    fn after_change(self: &Rc<Self>, reveal: Option<String>) {
+        let me = self.clone();
+        let cwd = self.cwd();
+        self.load(cwd);
+        if let Some(name) = reveal {
+            // After the listing lands.
+            glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || me.reveal(&name));
+        }
+        if let Some(win) = self.win.borrow().upgrade() {
+            win.folder_changed(self.side);
+        }
+    }
+
+    fn report(&self, msg: &str) {
+        if let Some(win) = self.win.borrow().upgrade() {
+            win.report_error(msg);
+        }
+    }
+}
+
+enum Op {
+    Mkdir(String),
+    Rename(String, String),
+    Remove(Vec<(String, bool)>),
+    Chmod(Vec<String>, u32),
+}
+
+/// Change something in whatever the pane shows, off the main thread.
+async fn op(source: &Source, op: Op) -> Result<()> {
+    match source {
+        Source::None => Ok(()),
+        Source::Local => {
+            runtime::run(async move {
+                let mut b = LocalBackend;
+                match op {
+                    Op::Mkdir(p) => b.mkdir(&p).await,
+                    Op::Rename(f, t) => b.rename(&f, &t).await,
+                    Op::Remove(items) => {
+                        for (p, dir) in items {
+                            crate::remote::remove_recursive(&mut b, &p, dir).await?;
+                        }
+                        Ok(())
+                    }
+                    Op::Chmod(paths, mode) => {
+                        for p in paths {
+                            b.chmod(&p, mode).await?;
+                        }
+                        Ok(())
+                    }
+                }
+            })
+            .await
+        }
+        Source::Remote { session, .. } => {
+            let s = session.clone();
+            runtime::run(async move {
+                match op {
+                    Op::Mkdir(p) => s.mkdir(&p).await,
+                    Op::Rename(f, t) => s.rename(&f, &t).await,
+                    Op::Remove(items) => s.remove(items).await,
+                    Op::Chmod(paths, mode) => s.chmod(paths, mode).await,
+                }
+            })
+            .await
+        }
+    }
+}
+
+/// Drag the selection to the other pane; drop files from Files onto the
+/// server pane to upload them.
+fn install_dnd(pane: &Rc<Pane>) {
+    let drag = gtk::DragSource::new();
+    drag.set_actions(gdk::DragAction::COPY);
+    let me = Rc::downgrade(pane);
+    drag.connect_prepare(move |_, _, _| {
+        let me = me.upgrade()?;
+        let sel = me.selected();
+        if sel.is_empty() || !me.is_connected() {
+            return None;
+        }
+        let win = me.win.borrow().upgrade()?;
+        win.set_drag(me.side, sel.clone());
+        match me.side {
+            Side::Local => {
+                let files: Vec<gio::File> = sel.iter().map(|e| gio::File::for_path(me.path_of(&e.name))).collect();
+                let list = gdk::FileList::from_array(&files);
+                Some(gdk::ContentProvider::for_value(&list.to_value()))
+            }
+            Side::Remote => Some(gdk::ContentProvider::for_value(&"cargo:remote-selection".to_value())),
+        }
+    });
+    pane.view.add_controller(drag);
+
+    let drop = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY);
+    drop.set_types(&[gdk::FileList::static_type(), glib::Type::STRING]);
+    let me = Rc::downgrade(pane);
+    drop.connect_drop(move |_, value, _, _| {
+        let Some(me) = me.upgrade() else { return false };
+        let Some(win) = me.win.borrow().upgrade() else { return false };
+        if !me.is_connected() {
+            return false;
+        }
+        if let Ok(list) = value.get::<gdk::FileList>() {
+            if me.side != Side::Remote {
+                return false;
+            }
+            let paths: Vec<std::path::PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
+            // Dropped back on the pane it came from: nothing to do.
+            if win.drag_from() == Some(Side::Remote) {
+                return false;
+            }
+            win.upload_paths(paths);
+            return true;
+        }
+        if let Ok(s) = value.get::<String>() {
+            if s == "cargo:remote-selection" && me.side == Side::Local {
+                win.transfer_drag();
+                return true;
+            }
+        }
+        false
+    });
+    pane.root.add_controller(drop);
+}

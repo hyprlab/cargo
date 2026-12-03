@@ -137,7 +137,7 @@ impl Session {
 /// The site's saved secret, read off the main thread (the keyring blocks).
 pub async fn load_secret(site: &Site) -> Option<String> {
     if site.transient {
-        return None;
+        return crate::secrets::transient(&site.id);
     }
     let id = site.id.clone();
     tokio::task::spawn_blocking(move || crate::secrets::load(&id))
