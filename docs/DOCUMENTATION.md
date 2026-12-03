@@ -1,0 +1,94 @@
+# Using Cargo
+
+## Adding a site
+
+Click **+** in the rail (or press Ctrl+N). Pick the protocol, then fill in:
+
+- **Server**: the host name or address. A full address such as
+  `sftp://me@example.com:2222` can be pasted into Quick Connect and is taken
+  apart there.
+- **Port**: filled in for the protocol; change it only when the server uses
+  another.
+- **Sign In**: the user name, and a password, a key file or the SSH agent.
+  The password is saved in the keyring. Leave it empty to be asked each time.
+- **Folders**: where the server pane opens, and where this computer's pane
+  goes when the site connects. Both are optional.
+
+**Test Connection** at the foot of the editor connects with what is filled in
+and says where the server starts, or why it failed.
+
+### Amazon S3 and compatible services
+
+Pick **Amazon S3**, then the service. The endpoint is filled in; for
+Cloudflare R2 replace `ACCOUNT_ID` with yours. The user name is the access key
+ID and the password the secret access key. The region is read from the
+endpoint when it is left empty. Buckets show as folders at the top level.
+
+### WebDAV
+
+Put the path the WebDAV share lives under in **Path on the Server**, for
+Nextcloud `/remote.php/dav/files/USERNAME`.
+
+## Connecting
+
+Click a site's circle in the rail. The dot on its corner turns amber while it
+connects and green once it is connected; red means the last try failed, and
+the server pane says why with a **Try Again** button. Several sites can be
+connected at once: clicking another circle switches the server pane, and each
+site comes back to the folder it was in.
+
+**Quick Connect** (Ctrl+K) connects without saving a site. The connection
+shows as a ring in the rail until it is closed; its menu has **Save as Site**.
+
+### The first connection to a server
+
+An SFTP server's key, or a TLS certificate the system does not trust, is
+shown with its fingerprint before anything else is sent. Compare it with the
+one the server's administrator gives you. A key that changed since the last
+connection is shown as a warning. Trusted keys and certificates are listed in
+**Settings → Trusted Keys**, where they can be forgotten.
+
+## Moving files
+
+- Drag files from one pane to the other, or in from Files.
+- Select files and press Ctrl+U, or use the arrow button at the top left: it
+  uploads from this computer's pane and downloads from the server's.
+- Double-clicking a file on the server downloads it; **Settings → General**
+  can make it open in the editor instead.
+
+Transfers go to the folder shown in the other pane. Each transfer is a row in
+**Transfers** (the arrows in the rail, or Ctrl+Shift+T), with its progress,
+speed and time left. A failed or stopped transfer has a button to try again.
+
+When a file already exists where it is going, Cargo asks, unless **Settings →
+Transfers → When a File Exists** says otherwise. **Resume** carries on from
+the end of the smaller file.
+
+## Editing a file on the server
+
+Right-click a file and pick **Open in Editor** (or press Ctrl+E). It is
+downloaded, opened, and sent back to the server each time the editor saves
+it. The status bar says when a save has gone through. The editor is the
+file type's default application unless **Settings → Editing → Command** names
+another, such as `gnome-text-editor`.
+
+## Synchronize
+
+With a local folder in the left pane and a server folder in the right, press
+Ctrl+Shift+S. Choose the direction, when a file is copied, and whether items
+missing from the source are deleted on the other side. **Compare** lists what
+would change without changing anything; **Synchronize** then runs it as one
+transfer.
+
+## The console
+
+**Console** in the rail (or Ctrl+Shift+C) shows every command sent and every
+reply received, for every connection, transfers included. The menu above it
+shows one connection at a time. Lines can be copied or saved to a file.
+Passwords are never shown.
+
+## Permissions
+
+Right-click an item and pick **Info and Permissions** (Ctrl+I). Where the
+server allows it, the read, write and run boxes change the permissions; the
+octal mode is shown beside them.

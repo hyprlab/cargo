@@ -140,7 +140,7 @@ fn about(win: &Rc<Win>) {
     about.set_application_icon(crate::APP_ID);
     about.set_version(env!("CARGO_PKG_VERSION"));
     about.set_developer_name("Hyprlab");
-    about.set_license_type(gtk::License::Gpl30);
+    about.set_license_type(gtk::License::Agpl30);
     about.set_comments(&i18n("Transfer files over FTP, FTPS, SFTP, WebDAV and S3."));
     about.set_website("https://github.com/hyprlab/cargo");
     about.set_issue_url("https://github.com/hyprlab/cargo/issues");

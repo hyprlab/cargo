@@ -6,3 +6,5 @@ po/.build/
 /temp
 /dist/
 .flatpak-builder/
+cargo-sources.json
+build-dir/

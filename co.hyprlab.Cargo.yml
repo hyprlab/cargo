@@ -1,0 +1,57 @@
+# Flatpak manifest for Cargo.
+#
+# Local test build:
+#   flatpak run --command=flatpak-cargo-generator org.flatpak.Builder Cargo.lock -o cargo-sources.json
+#   flatpak install flathub org.gnome.Sdk//50 org.gnome.Platform//50 \
+#       org.freedesktop.Sdk.Extension.rust-stable//25.08
+#   flatpak-builder --user --install --force-clean build-dir co.hyprlab.Cargo.yml
+#   flatpak run co.hyprlab.Cargo
+id: co.hyprlab.Cargo
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cargo-ftp
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --share=network                              # the servers
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --talk-name=org.freedesktop.secrets          # passwords in the keyring
+  - --filesystem=home                            # the local pane, and downloads into it
+  - --filesystem=/run/media                      # removable drives in the local pane
+  - --filesystem=/media
+  - --filesystem=xdg-run/gcr:ro                  # GNOME's SSH agent socket
+  - --filesystem=xdg-run/keyring:ro
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/cargo-ftp/cargo
+
+modules:
+  - name: cargo-ftp
+    buildsystem: simple
+    build-options:
+      no-debuginfo: true
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --verbose
+      - cargo --offline build --release --verbose
+      - install -Dm755 target/release/cargo-ftp /app/bin/cargo-ftp
+      - for po in po/*.po; do [ -e "$po" ] || continue; lang=$(basename "$po" .po); install -d /app/share/locale/$lang/LC_MESSAGES; msgfmt -o /app/share/locale/$lang/LC_MESSAGES/cargo-ftp.mo "$po"; done
+      - install -d /app/share/applications && msgfmt --desktop --template=data/co.hyprlab.Cargo.desktop -d po -o /app/share/applications/co.hyprlab.Cargo.desktop
+      - install -Dm644 data/icons/hicolor/scalable/apps/co.hyprlab.Cargo.svg /app/share/icons/hicolor/scalable/apps/co.hyprlab.Cargo.svg
+      - install -Dm644 data/icons/hicolor/symbolic/apps/co.hyprlab.Cargo-symbolic.svg /app/share/icons/hicolor/symbolic/apps/co.hyprlab.Cargo-symbolic.svg
+      - install -d /app/share/metainfo && msgfmt --xml --template=data/co.hyprlab.Cargo.metainfo.xml -d po -o /app/share/metainfo/co.hyprlab.Cargo.metainfo.xml
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - target
+          - build-dir
+          - .flatpak-builder
+      - cargo-sources.json

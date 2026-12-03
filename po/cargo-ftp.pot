@@ -1,0 +1,1600 @@
+# Translation template for Cargo.
+# This file is distributed under the same license as the Cargo package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: cargo-ftp\n"
+"Report-Msgid-Bugs-To: https://github.com/hyprlab/cargo/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "The secure connection could not be set up in time."
+msgstr ""
+
+msgid "The secure connection failed: {error}"
+msgstr ""
+
+msgid "The server closed the connection."
+msgstr ""
+
+msgid "Secure connection established: {details}"
+msgstr ""
+
+msgid "The connection was lost: {error}"
+msgstr ""
+
+msgid "The connection was lost."
+msgstr ""
+
+msgid "Names with line breaks cannot be used over FTP."
+msgstr ""
+
+msgid "The server did not answer in time."
+msgstr ""
+
+msgid "Could not connect to {host}: {error}"
+msgstr ""
+
+msgid "the server did not answer in time"
+msgstr ""
+
+msgid ""
+"The server did not open the data connection. A firewall may be blocking "
+"active mode; try passive mode."
+msgstr ""
+
+msgid "The server's EPSV reply could not be read: {reply}"
+msgstr ""
+
+msgid "The server does not support EPSV; using PASV instead"
+msgstr ""
+
+msgid "The server's PASV reply could not be read: {reply}"
+msgstr ""
+
+msgid ""
+"The server gave an unroutable address ({address}) for the data connection; "
+"using the server's address {server} instead"
+msgstr ""
+
+msgid "The server's certificate was not trusted."
+msgstr ""
+
+msgid "The server does not offer FTPS: it answered AUTH TLS with “{reply}”."
+msgstr ""
+
+msgid "The server refused to encrypt file transfers: {reply}"
+msgstr ""
+
+msgid "Password for {user}"
+msgstr ""
+
+msgid "No password was given."
+msgstr ""
+
+msgid "The server asks for an account (ACCT), which Cargo does not support."
+msgstr ""
+
+msgid "The server refused the user name or password: {reply}"
+msgstr ""
+
+msgid "This server cannot resume downloads (it does not support REST STREAM)."
+msgstr ""
+
+msgid "An item with that name already exists."
+msgstr ""
+
+msgid "“{host}” is not a valid server name."
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "The server is busy; trying again"
+msgstr ""
+
+msgid ""
+"The bucket “{bucket}” is in region {region}; signing for that region from "
+"now on"
+msgstr ""
+
+msgid "The server expects region {region}; signing for that region from now on"
+msgstr ""
+
+msgid "Could not set up HTTPS: {error}"
+msgstr ""
+
+msgid ""
+"The server's certificate was not trusted, so the connection was not made."
+msgstr ""
+
+msgid "Could not connect: {error}"
+msgstr ""
+
+msgid "The connection failed: {error}"
+msgstr ""
+
+msgid "The server does not know this access key ID."
+msgstr ""
+
+msgid ""
+"The secret access key does not match the access key ID (the server could not "
+"verify the request signature)."
+msgstr ""
+
+msgid "The credentials have expired."
+msgstr ""
+
+msgid "Access denied: {message}"
+msgstr ""
+
+msgid "There is no bucket with that name."
+msgstr ""
+
+msgid "No such file or folder."
+msgstr ""
+
+msgid ""
+"This computer's clock is too far from the server's; correct the time and try "
+"again."
+msgstr ""
+
+msgid "The bucket is not empty."
+msgstr ""
+
+msgid ""
+"That bucket name is already taken; bucket names are shared by every account "
+"on the service."
+msgstr ""
+
+msgid "You already have a bucket with that name."
+msgstr ""
+
+msgid ""
+"That is not a valid bucket name: use 3 to 63 lowercase letters, digits, dots "
+"and hyphens."
+msgstr ""
+
+msgid "The file is too large for this operation."
+msgstr ""
+
+msgid "The server turned down the credentials."
+msgstr ""
+
+msgid "Access denied."
+msgstr ""
+
+msgid "The server answered {status}."
+msgstr ""
+
+msgid "The file changed size while it was being uploaded."
+msgstr ""
+
+msgid "The server did not start the multipart upload."
+msgstr ""
+
+msgid "Abandoning the multipart upload: {error}"
+msgstr ""
+
+msgid "The server did not acknowledge an uploaded part."
+msgstr ""
+
+msgid "“{path}” is not a file inside a bucket."
+msgstr ""
+
+msgid "Using plain HTTP: requests and files are not encrypted"
+msgstr ""
+
+msgid "No access key given; only public buckets can be read"
+msgstr ""
+
+msgid "Secret access key"
+msgstr ""
+
+msgid "No secret access key was given."
+msgstr ""
+
+msgid "Signing for region {region}"
+msgstr ""
+
+msgid ""
+"The buckets could not be listed ({error}); a bucket can still be opened by "
+"its path"
+msgstr ""
+
+msgid "The server's bucket list could not be read."
+msgstr ""
+
+msgid "The server's listing could not be read."
+msgstr ""
+
+msgid "The top level cannot be removed."
+msgstr ""
+
+msgid "The folder is not empty."
+msgstr ""
+
+msgid "Buckets cannot be renamed."
+msgstr ""
+
+msgid "A folder cannot be moved into itself."
+msgstr ""
+
+msgid "Moving {n} objects one by one, as S3 cannot rename"
+msgstr ""
+
+msgid "S3 cannot add to an existing object; the upload has to start over."
+msgstr ""
+
+msgid "Host key: {algorithm} {fingerprint}"
+msgstr ""
+
+msgid "The host key matches the one on record."
+msgstr ""
+
+msgid "This host key has not been seen before."
+msgstr ""
+
+msgid ""
+"The host key is different from the one on record. The server may have been "
+"reinstalled, or someone may be intercepting the connection."
+msgstr ""
+
+msgid "Host key refused"
+msgstr ""
+
+msgid "Host key trusted and saved to {file}"
+msgstr ""
+
+msgid "The host key is trusted for now but could not be saved: {error}"
+msgstr ""
+
+msgid ""
+"Key exchange {kex}, host key {key}, cipher {cipher}, compression "
+"{compression}"
+msgstr ""
+
+msgid ""
+"Key exchange {kex}, host key {key}, cipher {cipher}, MAC {mac}, compression "
+"{compression}"
+msgstr ""
+
+msgid "Server disconnected: {reason}"
+msgstr ""
+
+msgid "The connection to the server was lost: {error}"
+msgstr ""
+
+msgid "SSH error: {error}"
+msgstr ""
+
+msgid "The server stopped answering."
+msgstr ""
+
+msgid "No server address is set."
+msgstr ""
+
+msgid "Could not reach {host}: the connection timed out."
+msgstr ""
+
+msgid "Connected to {address}"
+msgstr ""
+
+msgid "{host} did not complete the SSH handshake in time."
+msgstr ""
+
+msgid "The host key of {host} was not trusted."
+msgstr ""
+
+msgid "The SSH handshake with {host} failed: {error}"
+msgstr ""
+
+#. A server that has had enough failed attempts hangs up; reconnecting
+#. would only repeat them.
+msgid ""
+"The server closed the connection during sign-in, perhaps after too many "
+"failed attempts."
+msgstr ""
+
+msgid ""
+"SFTP has no anonymous sign-in: set a user name, and a password or a key."
+msgstr ""
+
+msgid "Signed in without credentials"
+msgstr ""
+
+msgid "The server accepts: {methods}"
+msgstr ""
+
+msgid "The server does not accept passwords. It accepts: {methods}"
+msgstr ""
+
+msgid "Trying password authentication"
+msgstr ""
+
+msgid "Password accepted"
+msgstr ""
+
+msgid "Password refused"
+msgstr ""
+
+msgid "The server refused the password for {user}."
+msgstr ""
+
+msgid "Trying keyboard-interactive authentication"
+msgstr ""
+
+msgid "Keyboard-interactive authentication succeeded"
+msgstr ""
+
+msgid "Keyboard-interactive authentication failed"
+msgstr ""
+
+msgid "Sign-in was cancelled."
+msgstr ""
+
+msgid "Could not read the key {path}: {error}"
+msgstr ""
+
+msgid "Passphrase for the key {path}"
+msgstr ""
+
+msgid "No passphrase was given for the key."
+msgstr ""
+
+msgid "Wrong passphrase for the key {path}."
+msgstr ""
+
+msgid "Wrong passphrase for the key"
+msgstr ""
+
+msgid "No key file is set for this site."
+msgstr ""
+
+msgid "The server does not accept keys. It accepts: {methods}"
+msgstr ""
+
+msgid "Could not read the key file {path}: {error}"
+msgstr ""
+
+msgid "Trying the key {path} ({algorithm} {fingerprint})"
+msgstr ""
+
+msgid "Signing with {algorithm}"
+msgstr ""
+
+msgid "Key accepted"
+msgstr ""
+
+msgid "Key refused"
+msgstr ""
+
+msgid "The server refused the key {path} for {user}."
+msgstr ""
+
+msgid "Could not use the SSH agent: {error}"
+msgstr ""
+
+msgid "No SSH agent is running."
+msgstr ""
+
+msgid "The SSH agent holds no keys."
+msgstr ""
+
+msgid "The SSH agent holds {n} key"
+msgid_plural "The SSH agent holds {n} keys"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Trying the agent key {comment} ({algorithm} {fingerprint})"
+msgstr ""
+
+msgid "The SSH agent could not sign: {error}"
+msgstr ""
+
+msgid "The server refused every key in the SSH agent for {user}."
+msgstr ""
+
+msgid "Signed in as {user}"
+msgstr ""
+
+msgid "The server did not start SFTP: {error}"
+msgstr ""
+
+msgid "Server extensions: {extensions}"
+msgstr ""
+
+msgid "SFTP session started (protocol version {version})"
+msgstr ""
+
+msgid "Transfer cancelled"
+msgstr ""
+
+msgid "The connection to the server was lost."
+msgstr ""
+
+msgid "{path}: no such file or folder"
+msgstr ""
+
+msgid "{path}: permission denied"
+msgstr ""
+
+msgid "The server does not support this operation."
+msgstr ""
+
+msgid "{path}: the server refused ({reason})"
+msgstr ""
+
+msgid "{path}: the server's reply made no sense ({reason})"
+msgstr ""
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{bytes} bytes in {seconds} s ({rate} MB/s)"
+msgstr ""
+
+msgid "folder"
+msgstr ""
+
+msgid "{size} bytes"
+msgstr ""
+
+msgid "file"
+msgstr ""
+
+msgid "{path} could not be removed. It may not be empty."
+msgstr ""
+
+msgid "get {path} from byte {offset}"
+msgstr ""
+
+msgid "put {path} from byte {offset}"
+msgstr ""
+
+msgid "Disconnected"
+msgstr ""
+
+msgid "The certificate was not accepted: {reason}"
+msgstr ""
+
+msgid "Certificate fingerprint (SHA-256): {fp}"
+msgstr ""
+
+msgid "Certificate trusted for this server"
+msgstr ""
+
+msgid "It is self-signed or issued by an unknown authority."
+msgstr ""
+
+msgid "It has expired."
+msgstr ""
+
+msgid "It is not valid yet."
+msgstr ""
+
+msgid "It was issued for a different server name."
+msgstr ""
+
+msgid "It has been revoked."
+msgstr ""
+
+msgid "No server address was given."
+msgstr ""
+
+msgid "The server’s certificate was not trusted."
+msgstr ""
+
+msgid "{path} on the server is a file, not a folder."
+msgstr ""
+
+msgid "The folder {path} does not exist on the server."
+msgstr ""
+
+#. A 200 to a PROPFIND is a web page (a login form, a proxy's
+#. notice), not a listing.
+msgid "The server does not offer WebDAV at {path}."
+msgstr ""
+
+msgid "The server redirected too many times."
+msgstr ""
+
+msgid "The server sent an unreadable redirect: {location}"
+msgstr ""
+
+msgid "The server redirected to {url}. Change the site’s address to that one."
+msgstr ""
+
+msgid ""
+"The server asks for a way of signing in Cargo does not support ({methods})."
+msgstr ""
+
+msgid "The server’s listing could not be read: {error}"
+msgstr ""
+
+msgid "The server needs a user name and password."
+msgstr ""
+
+msgid "The server did not accept the user name or password."
+msgstr ""
+
+msgid "Permission denied: {path}"
+msgstr ""
+
+msgid "{path} does not exist on the server."
+msgstr ""
+
+msgid "The server does not allow this on {path}."
+msgstr ""
+
+#. A PUT under a missing folder.
+msgid "The folder holding {path} does not exist on the server."
+msgstr ""
+
+#. MKCOL on something that exists is "not allowed".
+msgid "{path} already exists on the server."
+msgstr ""
+
+msgid "The file is too large for the server."
+msgstr ""
+
+msgid "{path} is locked on the server."
+msgstr ""
+
+msgid "The server is out of space."
+msgstr ""
+
+msgid "The server failed: {detail}"
+msgstr ""
+
+msgid "The server refused: {detail}"
+msgstr ""
+
+msgid "Could not connect to {host}: {reason}"
+msgstr ""
+
+msgid "The connection to {host} failed: {reason}"
+msgstr ""
+
+msgid "The folder {path} is not empty."
+msgstr ""
+
+msgid "Could not rename: {path} already exists."
+msgstr ""
+
+msgid ""
+"The local copy of {path} is already as long as the file on the server, or "
+"longer."
+msgstr ""
+
+msgid "The server sent a different part of the file than asked for."
+msgstr ""
+
+msgid "The server sent the whole file; skipping the first {n} bytes"
+msgstr ""
+
+msgid "The file on the server is shorter than the part already downloaded."
+msgstr ""
+
+msgid ""
+"WebDAV cannot resume an upload; the file has to be sent again from the start."
+msgstr ""
+
+#. The server answered before taking the whole body.
+msgid "The server answered before the whole file was sent."
+msgstr ""
+
+msgid "{path} is a folder on the server."
+msgstr ""
+
+msgid "The file got shorter while it was being uploaded."
+msgstr ""
+
+msgid "This server does not support changing permissions."
+msgstr ""
+
+msgid "Connecting to {host} on port {port} ({protocol})"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "The connection is closed."
+msgstr ""
+
+msgid "The server did not accept the password."
+msgstr ""
+
+msgid ""
+"The idle connection was lost ({reason}); it reopens with the next command."
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+msgid "Reconnecting"
+msgstr ""
+
+msgid "New Site"
+msgstr ""
+
+msgid "{n} item failed. {name}: {reason}"
+msgid_plural "{n} items failed. First, {name}: {reason}"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "A folder with that name is in the way."
+msgstr ""
+
+msgid "{site}, transfers"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "A name cannot contain “/”."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "{size} ({bytes} bytes)"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Modified"
+msgstr ""
+
+msgid "Link To"
+msgstr ""
+
+msgid "Owner"
+msgstr ""
+
+msgid "Read"
+msgstr ""
+
+msgid "Write"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Group"
+msgstr ""
+
+msgid "Others"
+msgstr ""
+
+msgid "Permissions"
+msgstr ""
+
+msgid "Permissions cannot be changed here."
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "All Connections"
+msgstr ""
+
+msgid "Connection"
+msgstr ""
+
+msgid "Wrap Lines"
+msgstr ""
+
+msgid "Copy All"
+msgstr ""
+
+msgid "Save As…"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Save Console"
+msgstr ""
+
+msgid "No Transfers"
+msgstr ""
+
+msgid "Drag files between the panes, or use Upload and Download."
+msgstr ""
+
+msgid "Clear Finished"
+msgstr ""
+
+msgid "Stop All"
+msgstr ""
+
+msgid "Starting"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "{done} of {total}"
+msgstr ""
+
+msgid "file {n} of {total}"
+msgstr ""
+
+msgid "Waiting"
+msgstr ""
+
+msgid "to {site}"
+msgstr ""
+
+msgid "from {site}"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Remove From List"
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "Try Again"
+msgstr ""
+
+msgid "{n} transfer"
+msgid_plural "{n} transfers"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} s left"
+msgstr ""
+
+msgid "{n} min left"
+msgstr ""
+
+msgid "{h} h {m} min left"
+msgstr ""
+
+msgid "Transfers"
+msgstr ""
+
+msgid "Console"
+msgstr ""
+
+msgid "Opening “{name}”"
+msgstr ""
+
+msgid "Changes saved in the editor are sent to the server."
+msgstr ""
+
+msgid "The upload did not finish."
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Key File"
+msgstr ""
+
+msgid "SSH Agent"
+msgstr ""
+
+msgid "Anonymous"
+msgstr ""
+
+msgid "Server"
+msgstr ""
+
+msgid "Protocol"
+msgstr ""
+
+msgid "Port"
+msgstr ""
+
+msgid "Sign In"
+msgstr ""
+
+msgid "User Name"
+msgstr ""
+
+msgid "Method"
+msgstr ""
+
+msgid "Choose…"
+msgstr ""
+
+msgid "Folders"
+msgstr ""
+
+msgid "Folder on the Server"
+msgstr ""
+
+msgid "Folder on This Computer"
+msgstr ""
+
+msgid "FTP"
+msgstr ""
+
+msgid "Passive Mode"
+msgstr ""
+
+msgid "Off only when the server asks for active mode."
+msgstr ""
+
+msgid "Security"
+msgstr ""
+
+msgid "Verify Certificates"
+msgstr ""
+
+msgid "Off accepts any certificate, without asking."
+msgstr ""
+
+msgid "WebDAV"
+msgstr ""
+
+msgid "Path on the Server"
+msgstr ""
+
+msgid "Storage Service"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Service"
+msgstr ""
+
+msgid "Region"
+msgstr ""
+
+msgid "Bucket in the Path"
+msgstr ""
+
+msgid "Most services other than Amazon S3 need this."
+msgstr ""
+
+msgid "Rail"
+msgstr ""
+
+msgid "Color"
+msgstr ""
+
+msgid "Emoji"
+msgstr ""
+
+msgid "Test Connection"
+msgstr ""
+
+msgid "Choose a Key File"
+msgstr ""
+
+msgid "Choose a Folder"
+msgstr ""
+
+msgid "Endpoint"
+msgstr ""
+
+msgid "Access Key ID"
+msgstr ""
+
+msgid "Secret Access Key"
+msgstr ""
+
+msgid "Key Passphrase"
+msgstr ""
+
+msgid "None chosen"
+msgstr ""
+
+msgid "Stays where it is"
+msgstr ""
+
+msgid "Connecting…"
+msgstr ""
+
+msgid "{site}, test"
+msgstr ""
+
+msgid "Connected. The server starts in {path}."
+msgstr ""
+
+msgid "Edit Site"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "New Folder…"
+msgstr ""
+
+msgid "Filter…"
+msgstr ""
+
+msgid "Show Hidden Files"
+msgstr ""
+
+msgid "Synchronize…"
+msgstr ""
+
+msgid "Open in Files"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Open in Editor"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "Rename…"
+msgstr ""
+
+msgid "Delete…"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+msgid "Copy Path"
+msgstr ""
+
+msgid "Info and Permissions"
+msgstr ""
+
+msgid "Properties"
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "Select All"
+msgstr ""
+
+msgid "New Folder"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Could not create the folder: {reason}"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Could not rename “{name}”: {reason}"
+msgstr ""
+
+msgid "Delete “{name}”?"
+msgstr ""
+
+msgid "Delete {n} Item?"
+msgid_plural "Delete {n} Items?"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Folders are deleted with everything in them. This cannot be undone."
+msgstr ""
+
+msgid "Deleted files cannot be recovered."
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Deleting {n} item"
+msgid_plural "Deleting {n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Could not delete: {reason}"
+msgstr ""
+
+msgid "Could not move to the Trash: {reason}"
+msgstr ""
+
+msgid "Could not change the permissions: {reason}"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Forward"
+msgstr ""
+
+msgid "Folder Menu"
+msgstr ""
+
+msgid "Home"
+msgstr ""
+
+msgid "Filter by name"
+msgstr ""
+
+msgid "No Server"
+msgstr ""
+
+msgid "Pick a site in the rail, or connect to a new server."
+msgstr ""
+
+msgid "Quick Connect"
+msgstr ""
+
+msgid "Add Site"
+msgstr ""
+
+msgid "Connecting to {name}"
+msgstr ""
+
+msgid "Could Not Connect"
+msgstr ""
+
+msgid "Could not open “{path}”: {reason}"
+msgstr ""
+
+msgid "Folder Not Available"
+msgstr ""
+
+msgid "Folder Is Empty"
+msgstr ""
+
+msgid "Reconnect to the Last Site"
+msgstr ""
+
+msgid "Files on the Server"
+msgstr ""
+
+msgid "Double-Click a File"
+msgstr ""
+
+msgid "Do Nothing"
+msgstr ""
+
+msgid "Ask Before Deleting"
+msgstr ""
+
+msgid "Files deleted on a server cannot be recovered."
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
+
+msgid "Notify When Transfers Finish"
+msgstr ""
+
+msgid "Only while the window is in the background."
+msgstr ""
+
+msgid "Style"
+msgstr ""
+
+msgid "Follow System"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Show the Status Bar"
+msgstr ""
+
+msgid "Show Connection Dots in the Rail"
+msgstr ""
+
+msgid "Green while connected, amber while connecting, red after a failure."
+msgstr ""
+
+msgid "Lists"
+msgstr ""
+
+msgid "Folders Before Files"
+msgstr ""
+
+msgid "Dates"
+msgstr ""
+
+msgid "Today, Yesterday, then the Date"
+msgstr ""
+
+msgid "Date and Time"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Simultaneous Transfers"
+msgstr ""
+
+msgid "Each uses a connection of its own."
+msgstr ""
+
+msgid "When a File Exists"
+msgstr ""
+
+msgid "Ask"
+msgstr ""
+
+msgid "Replace"
+msgstr ""
+
+msgid "Replace if Newer"
+msgstr ""
+
+msgid "Replace if Different"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Keep Both"
+msgstr ""
+
+msgid "Skip"
+msgstr ""
+
+msgid "Keep Modification Dates"
+msgstr ""
+
+msgid "The copy gets the original's date, where the server allows."
+msgstr ""
+
+msgid "Remove Finished Transfers"
+msgstr ""
+
+msgid "Skipped Files"
+msgstr ""
+
+msgid "Names or patterns such as *.tmp, separated by commas."
+msgstr ""
+
+msgid "Editor"
+msgstr ""
+
+msgid "Empty uses the default application for each file type."
+msgstr ""
+
+msgid "Command"
+msgstr ""
+
+msgid "Send Saved Changes to the Server"
+msgstr ""
+
+msgid "Timeout"
+msgstr ""
+
+msgid "Seconds to wait for a server before giving up."
+msgstr ""
+
+msgid "Keep-Alive Interval"
+msgstr ""
+
+msgid "Seconds between messages on an idle connection. 0 turns them off."
+msgstr ""
+
+msgid "Reconnect When the Connection Drops"
+msgstr ""
+
+msgid "Show Times"
+msgstr ""
+
+msgid "Lines Kept"
+msgstr ""
+
+msgid "Older lines are dropped."
+msgstr ""
+
+msgid "No Sites"
+msgstr ""
+
+msgid "Sites added here appear in the rail, one click from connecting."
+msgstr ""
+
+msgid "The rail shows them in this order."
+msgstr ""
+
+msgid "Sites"
+msgstr ""
+
+msgid "Remove Site"
+msgstr ""
+
+msgid "Remove {site}?"
+msgstr ""
+
+msgid ""
+"The site and its saved password are removed. Nothing on the server changes."
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Server Keys"
+msgstr ""
+
+msgid ""
+"SFTP servers trusted here. Keys in ~/.ssh/known_hosts are also read, never "
+"changed."
+msgstr ""
+
+msgid "Certificates"
+msgstr ""
+
+msgid "Certificates accepted for servers the system does not trust."
+msgstr ""
+
+msgid "None yet"
+msgstr ""
+
+msgid "Forget"
+msgstr ""
+
+msgid "Trusted Keys"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "File Browser"
+msgstr ""
+
+msgid "Editing"
+msgstr ""
+
+msgid "Connections"
+msgstr ""
+
+msgid "Search Settings"
+msgstr ""
+
+msgid "Search settings"
+msgstr ""
+
+msgid "No Results"
+msgstr ""
+
+msgid "Server Key Changed"
+msgstr ""
+
+msgid ""
+"The key {place} presented is not the one it had before. The server may have "
+"been reinstalled, or someone may be intercepting the connection. Only trust "
+"the new key if the server's administrator confirms it."
+msgstr ""
+
+msgid "Unknown Server"
+msgstr ""
+
+msgid ""
+"This is the first connection to {place}. Check that the key fingerprint "
+"below matches the server's before trusting it."
+msgstr ""
+
+msgid "Trust New Key"
+msgstr ""
+
+msgid "Trust and Connect"
+msgstr ""
+
+msgid "Untrusted Certificate"
+msgstr ""
+
+msgid ""
+"The certificate of {host} is not trusted. {reason} Trust it only if you know "
+"the server uses this certificate."
+msgstr ""
+
+msgid "Sign In to {site}"
+msgstr ""
+
+msgid "Remember Password"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Answer"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "This computer"
+msgstr ""
+
+msgid "The server"
+msgstr ""
+
+msgid "“{name}” Already Exists"
+msgstr ""
+
+msgid "Do the same for the rest of this transfer"
+msgstr ""
+
+msgid "Stop Transfer"
+msgstr ""
+
+msgid "An address such as sftp://me@example.com fills in the rest."
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "Save as Site…"
+msgstr ""
+
+msgid "Edit…"
+msgstr ""
+
+msgid "Duplicate"
+msgstr ""
+
+msgid "Move Up"
+msgstr ""
+
+msgid "Move Down"
+msgstr ""
+
+msgid "Remove…"
+msgstr ""
+
+msgid "Show Transfers"
+msgstr ""
+
+msgid "Synchronize"
+msgstr ""
+
+msgid "This Computer"
+msgstr ""
+
+msgid "Direction"
+msgstr ""
+
+msgid "Make the server match this computer"
+msgstr ""
+
+msgid "Make this computer match the server"
+msgstr ""
+
+msgid "Copy a File When"
+msgstr ""
+
+msgid "It is newer or its size differs"
+msgstr ""
+
+msgid "Its size differs"
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "Delete Extra Items"
+msgstr ""
+
+msgid "Items only on the other side are deleted there."
+msgstr ""
+
+msgid "Changes"
+msgstr ""
+
+msgid "Compare the folders to see what would change."
+msgstr ""
+
+msgid "Compare"
+msgstr ""
+
+msgid "Comparing…"
+msgstr ""
+
+msgid "Could not compare: {reason}"
+msgstr ""
+
+msgid "Synchronize {folder}"
+msgstr ""
+
+msgid "The folders already match."
+msgstr ""
+
+msgid "{n} file to copy ({size})"
+msgid_plural "{n} files to copy ({size})"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} to delete"
+msgid_plural "{n} to delete"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "New folder"
+msgstr ""
+
+msgid "And {n} more"
+msgid_plural "And {n} more"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Transfer files over FTP, FTPS, SFTP, WebDAV and S3."
+msgstr ""
+
+msgid "Show Site 1 to 9"
+msgstr ""
+
+msgid "Files"
+msgstr ""
+
+msgid "Upload or Download Selection"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "Enter Location"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Parent Folder"
+msgstr ""
+
+msgid "This Computer Pane"
+msgstr ""
+
+msgid "Server Pane"
+msgstr ""
+
+msgid "Window"
+msgstr ""
+
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "{name} (Copy)"
+msgstr ""
+
+msgid "Main Menu"
+msgstr ""
+
+msgid "Saved “{name}” to the server"
+msgstr ""
+
+msgid "Could not save “{name}” to the server: {reason}"
+msgstr ""
+
+msgid "Could not connect to {site}: {reason}"
+msgstr ""
+
+msgid "Reconnecting…"
+msgstr ""
+
+msgid "Upload Selection"
+msgstr ""
+
+msgid "Download Selection"
+msgstr ""
+
+msgid "Connecting to {site}"
+msgstr ""
+
+msgid "Reconnecting to {site}"
+msgstr ""
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{name}: {reason}"
+msgstr ""
+
+msgid "Transfers Finished"
+msgstr ""
+
+msgid "“{name}” is done."
+msgstr ""
+
+msgid "Quick Connect…"
+msgstr ""
+
+msgid "Add Site…"
+msgstr ""
+
+msgid "Show Status Bar"
+msgstr ""
+
+msgid "About Cargo"
+msgstr ""
+
+msgid "Yesterday"
+msgstr ""
+
+msgid "Folder"
+msgstr ""
+
+msgid "Cargo"
+msgstr ""
+
+msgid "File Transfer"
+msgstr ""
+
+msgid "Transfer files over FTP, FTPS, SFTP, WebDAV and S3"
+msgstr ""
+
+msgid "FTP;SFTP;FTPS;SSH;WebDAV;S3;Upload;Download;Server;"
+msgstr ""
+
+msgid ""
+"Cargo is a file transfer client for the GNOME desktop. This computer's files "
+"sit on the left, the server's on the right, and files move between them by "
+"dragging, double-clicking or a keyboard shortcut."
+msgstr ""
+
+msgid ""
+"FTP, FTPS (explicit and implicit), SFTP, WebDAV and Amazon S3 with S3-"
+"compatible services such as Backblaze B2, Cloudflare R2, Wasabi and "
+"DigitalOcean Spaces"
+msgstr ""
+
+msgid ""
+"Saved sites in a rail beside the window, each one click from connecting, "
+"with several connected at once"
+msgstr ""
+
+msgid ""
+"A transfer queue that moves whole folders, resumes, and asks or follows a "
+"rule when a file already exists"
+msgstr ""
+
+msgid "A console showing every command sent and every reply, per connection"
+msgstr ""
+
+msgid ""
+"Synchronize: compare a local folder with a server folder and copy only what "
+"changed"
+msgstr ""
+
+msgid ""
+"Files on a server opened in an editor and sent back each time they are saved"
+msgstr ""
+
+msgid ""
+"Permissions shown and changed, passwords kept in the keyring, server keys "
+"and certificates checked"
+msgstr ""
+
+msgid "Hyprlab"
+msgstr ""

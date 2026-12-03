@@ -66,6 +66,12 @@ pub fn arm(win: &Rc<Win>) {
             gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None);
         });
     }
+    if let Ok(paths) = std::env::var("CARGO_FTP_SHOWCASE_UPLOAD") {
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(2000), move || {
+            w.upload_paths(paths.split(':').map(std::path::PathBuf::from).collect());
+        });
+    }
     let settings = std::env::var("CARGO_FTP_SHOWCASE_SETTINGS").ok();
     let w = win.clone();
     if let Some(page) = settings.clone() {

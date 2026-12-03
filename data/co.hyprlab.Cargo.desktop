@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Cargo
+GenericName=File Transfer
+Comment=Transfer files over FTP, FTPS, SFTP, WebDAV and S3
+Exec=cargo-ftp
+Icon=co.hyprlab.Cargo
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;Network;FileTransfer;
+Keywords=FTP;SFTP;FTPS;SSH;WebDAV;S3;Upload;Download;Server;
+StartupNotify=true
+StartupWMClass=co.hyprlab.Cargo

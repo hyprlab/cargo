@@ -1,0 +1,59 @@
+# Features
+
+## Protocols
+
+- FTP, with passive and active data connections, MLSD where the server has
+  it and `LIST` (Unix and Windows formats) where it does not.
+- FTPS, explicit (`AUTH TLS`) and implicit, with TLS session reuse on the
+  data connection for servers that require it.
+- SFTP, signing in with a password, a key file (passphrases included) or the
+  SSH agent, with several requests in flight so transfers run at full speed.
+- WebDAV over HTTP or HTTPS, with Basic and Digest sign-in.
+- Amazon S3 and S3-compatible storage, with Signature Version 4, multipart
+  uploads for large files and the bucket's region found automatically.
+
+## The window
+
+- The site rail holds a circle per saved site in its own color, with initials
+  or an emoji. One click connects, or shows the site when it is connected
+  already. Right-click a circle to disconnect, edit, duplicate, reorder or
+  remove it. Quick Connect, Transfers, Console and Settings sit in the rail
+  too.
+- Two panes: this computer on the left, the server on the right. Columns for
+  name, size, kind, date and permissions; folders first; a filter; hidden
+  files on or off.
+- Under 720 pixels wide the window shows one pane at a time, switched from the
+  header.
+- The status bar says what is happening: the connection, the folder's item
+  count and selection, the transfers running, the last error.
+
+## Moving files
+
+- Drag between the panes, drag files in from Files, double-click, or
+  Ctrl+U.
+- Folders move with everything in them. Several transfers run side by side.
+- When a file already exists: ask, replace, replace if newer, replace if
+  different, resume, keep both or skip.
+- Modification dates are kept where the server allows it.
+- Names matching the skip patterns (`.DS_Store` and the like) are left out.
+- A failed transfer can be tried again from its row.
+
+## Working on the server
+
+- New folder, rename, delete, and permissions with an owner, group and others
+  grid.
+- Open in Editor: the file opens in the default application (or a command of
+  your choosing), and each save is sent back.
+- Synchronize: one direction at a time, compared by date and size, by size,
+  or always copied, optionally deleting what the other side lacks, with the
+  list of changes shown first.
+
+## Trust and privacy
+
+- New SSH server keys and changed ones are shown with their fingerprint before
+  anything is sent; trusted keys are kept apart from `~/.ssh/known_hosts`,
+  which is read but never written.
+- TLS certificates the system does not trust are shown with their fingerprint;
+  a certificate trusted once is remembered for that server.
+- Passwords, passphrases and secret keys live in the desktop keyring.
+- The console never shows a password.
