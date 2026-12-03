@@ -59,6 +59,18 @@ pub enum Prompt {
         can_remember: bool,
         reply: oneshot::Sender<Option<(String, bool)>>,
     },
+    /// The server refused the key: the account's password to install it.
+    InstallKey {
+        site_name: String,
+        address: String,
+        /// The server's refusal.
+        reason: String,
+        /// The public keys that would be added, authorized_keys lines.
+        keys: Vec<String>,
+        /// Why it is asked again: the password did not work.
+        note: Option<String>,
+        reply: oneshot::Sender<Option<String>>,
+    },
     Secret {
         host: String,
         prompt: String,

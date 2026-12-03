@@ -228,6 +228,23 @@ msgstr ""
 msgid "S3 cannot add to an existing object; the upload has to start over."
 msgstr ""
 
+msgid "There is no public key to install."
+msgstr ""
+
+msgid "Signing in with the password to install the key"
+msgstr ""
+
+msgid "~/.ssh on the server is not a folder."
+msgstr ""
+
+msgid "The key is already in authorized_keys"
+msgstr ""
+
+msgid "Added {n} key to ~/.ssh/authorized_keys"
+msgid_plural "Added {n} keys to ~/.ssh/authorized_keys"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Host key: {algorithm} {fingerprint}"
 msgstr ""
 
@@ -374,10 +391,10 @@ msgstr ""
 msgid "The server refused the key {path} for {user}."
 msgstr ""
 
-msgid "Could not use the SSH agent: {error}"
+msgid "No SSH agent is running."
 msgstr ""
 
-msgid "No SSH agent is running."
+msgid "Could not use the SSH agent: {error}"
 msgstr ""
 
 msgid "The SSH agent holds no keys."
@@ -483,37 +500,8 @@ msgstr ""
 msgid "It has been revoked."
 msgstr ""
 
-msgid "No server address was given."
-msgstr ""
-
-msgid "The server’s certificate was not trusted."
-msgstr ""
-
-msgid "{path} on the server is a file, not a folder."
-msgstr ""
-
-msgid "The folder {path} does not exist on the server."
-msgstr ""
-
-#. A 200 to a PROPFIND is a web page (a login form, a proxy's
-#. notice), not a listing.
-msgid "The server does not offer WebDAV at {path}."
-msgstr ""
-
-msgid "The server redirected too many times."
-msgstr ""
-
-msgid "The server sent an unreadable redirect: {location}"
-msgstr ""
-
-msgid "The server redirected to {url}. Change the site’s address to that one."
-msgstr ""
-
 msgid ""
 "The server asks for a way of signing in Cargo does not support ({methods})."
-msgstr ""
-
-msgid "The server’s listing could not be read: {error}"
 msgstr ""
 
 msgid "The server needs a user name and password."
@@ -560,10 +548,19 @@ msgstr ""
 msgid "The connection to {host} failed: {reason}"
 msgstr ""
 
-msgid "The folder {path} is not empty."
+msgid "The server redirected too many times."
 msgstr ""
 
-msgid "Could not rename: {path} already exists."
+msgid "The server sent an unreadable redirect: {location}"
+msgstr ""
+
+msgid "The server redirected to {url}. Change the site’s address to that one."
+msgstr ""
+
+msgid "The server does not offer WebDAV at {path}."
+msgstr ""
+
+msgid "The server’s listing could not be read: {error}"
 msgstr ""
 
 msgid ""
@@ -594,6 +591,24 @@ msgstr ""
 msgid "The file got shorter while it was being uploaded."
 msgstr ""
 
+msgid "No server address was given."
+msgstr ""
+
+msgid "The server’s certificate was not trusted."
+msgstr ""
+
+msgid "{path} on the server is a file, not a folder."
+msgstr ""
+
+msgid "The folder {path} does not exist on the server."
+msgstr ""
+
+msgid "The folder {path} is not empty."
+msgstr ""
+
+msgid "Could not rename: {path} already exists."
+msgstr ""
+
 msgid "This server does not support changing permissions."
 msgstr ""
 
@@ -607,6 +622,11 @@ msgid "The connection is closed."
 msgstr ""
 
 msgid "The server did not accept the password."
+msgstr ""
+
+msgid ""
+"The key is in ~/.ssh/authorized_keys, but the server still refuses it. sshd "
+"ignores keys when the home folder or ~/.ssh can be written by others."
 msgstr ""
 
 msgid ""
@@ -742,6 +762,9 @@ msgid "to {site}"
 msgstr ""
 
 msgid "from {site}"
+msgstr ""
+
+msgid "Done · {size}"
 msgstr ""
 
 msgid "Done"
@@ -926,6 +949,9 @@ msgstr ""
 msgid "New Folder…"
 msgstr ""
 
+msgid "New File…"
+msgstr ""
+
 msgid "Filter…"
 msgstr ""
 
@@ -981,6 +1007,12 @@ msgid "Create"
 msgstr ""
 
 msgid "Could not create the folder: {reason}"
+msgstr ""
+
+msgid "New File"
+msgstr ""
+
+msgid "Could not create the file: {reason}"
 msgstr ""
 
 msgid "Rename"
@@ -1324,6 +1356,20 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
+msgid "Install Your Key on {site}?"
+msgstr ""
+
+msgid ""
+"The server refused your key. Sign in once with the password for {address} "
+"and the key is added to ~/.ssh/authorized_keys there, as ssh-copy-id does."
+msgstr ""
+
+msgid "Install Key"
+msgstr ""
+
+msgid "Passphrase"
+msgstr ""
+
 msgid "Answer"
 msgstr ""
 
@@ -1349,6 +1395,12 @@ msgid "An address such as sftp://me@example.com fills in the rest."
 msgstr ""
 
 msgid "Disconnect"
+msgstr ""
+
+msgid "Show in Console"
+msgstr ""
+
+msgid "Open in Terminal"
 msgstr ""
 
 msgid "Save as Site…"
@@ -1381,19 +1433,22 @@ msgstr ""
 msgid "Direction"
 msgstr ""
 
-msgid "Make the server match this computer"
+msgid "The other side is made to match."
 msgstr ""
 
-msgid "Make this computer match the server"
+msgid "Upload to the Server"
+msgstr ""
+
+msgid "Download to This Computer"
 msgstr ""
 
 msgid "Copy a File When"
 msgstr ""
 
-msgid "It is newer or its size differs"
+msgid "Newer or Resized"
 msgstr ""
 
-msgid "Its size differs"
+msgid "Resized"
 msgstr ""
 
 msgid "Always"
@@ -1483,11 +1538,24 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
+msgid "Could not open a terminal: {reason}"
+msgstr ""
+
 msgid "{name} (Copy)"
 msgstr ""
 
 msgid "Main Menu"
 msgstr ""
+
+msgid "Stop Transfers and Quit?"
+msgstr ""
+
+msgid ""
+"{n} transfer is still running. Files it was writing are left incomplete."
+msgid_plural ""
+"{n} transfers are still running. Files they were writing are left incomplete."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Saved “{name}” to the server"
 msgstr ""

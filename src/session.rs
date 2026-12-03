@@ -194,10 +194,65 @@ pub async fn connect_with_password(
             Err(e) if e.kind == ErrorKind::Auth && needs_password && attempt < 3 => {
                 retry_note = Some(e.message.clone());
             }
+            Err(e) if e.kind == ErrorKind::KeyRefused => {
+                return install_key_and_connect(site, spec, console, prompter, e).await;
+            }
             Err(e) => return Err(e),
         }
     }
     Err(Error::auth(i18n("The server did not accept the password.")))
+}
+
+/// The server refused the key but takes a password: offer to install the
+/// key with the password, as `ssh-copy-id` does, then sign in with the key.
+/// Turned down or not possible, the refusal stands.
+async fn install_key_and_connect(
+    site: &Site,
+    spec: &ConnectSpec,
+    console: &Console,
+    prompter: &Arc<dyn Prompter>,
+    refusal: Error,
+) -> Result<Box<dyn Backend>> {
+    let keys = match remote::sftp::public_keys(spec, console, prompter.as_ref()).await {
+        Ok(k) if !k.is_empty() => k,
+        Ok(_) => return Err(refusal),
+        Err(e) => {
+            console.error(e.message.clone());
+            return Err(refusal);
+        }
+    };
+    let mut note = None;
+    for _ in 0..3 {
+        let Some(password) = ask_install(site, &refusal.message, &keys, note.take()).await else {
+            return Err(refusal);
+        };
+        match remote::sftp::install::install_keys(spec, password, &keys, console.clone(), prompter.clone()).await {
+            Ok(_) => {
+                return match remote::connect(spec, console.clone(), prompter.clone()).await {
+                    Err(e) if e.kind == ErrorKind::KeyRefused => Err(Error::auth(i18n(
+                        "The key is in ~/.ssh/authorized_keys, but the server still refuses it. sshd ignores keys when the home folder or ~/.ssh can be written by others.",
+                    ))),
+                    other => other,
+                };
+            }
+            Err(e) if e.kind == ErrorKind::Auth => note = Some(e.message),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(refusal)
+}
+
+async fn ask_install(site: &Site, reason: &str, keys: &[String], note: Option<String>) -> Option<String> {
+    let (reply, rx) = oneshot::channel();
+    runtime::emit(UiEvent::Prompt(Prompt::InstallKey {
+        site_name: site.display_name(),
+        address: site.address(),
+        reason: reason.to_string(),
+        keys: keys.to_vec(),
+        note,
+        reply,
+    }));
+    rx.await.ok().flatten()
 }
 
 async fn ask_password(site: &Site, note: Option<String>) -> Option<(String, bool)> {

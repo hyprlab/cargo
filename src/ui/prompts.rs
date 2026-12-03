@@ -157,6 +157,60 @@ async fn show(p: Prompt) {
             let r = dialog.choose_future(&parent()).await;
             let _ = reply.send((r == "ok").then(|| (pw.text().to_string(), can_remember && remember.is_active())));
         }
+        // The refusal itself is in the console; the dialog says what to do.
+        Prompt::InstallKey { site_name, address, reason: _, keys, note, reply } => {
+            let dialog = adw::AlertDialog::new(
+                Some(&i18n_f("Install Your Key on {site}?", &[("site", &site_name)])),
+                Some(&i18n_f(
+                    "The server refused your key. Sign in once with the password for {address} and the key is added to ~/.ssh/authorized_keys there, as ssh-copy-id does.",
+                    &[("address", &address)],
+                )),
+            );
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
+            // Which keys: their type and comment, the body is no use to read.
+            let names: Vec<String> = keys
+                .iter()
+                .map(|k| {
+                    let f: Vec<&str> = k.split_whitespace().collect();
+                    match f.as_slice() {
+                        [kind, _, comment @ ..] if !comment.is_empty() => format!("{kind} {}", comment.join(" ")),
+                        [kind, ..] => kind.to_string(),
+                        [] => String::new(),
+                    }
+                })
+                .collect();
+            let list = gtk::Label::new(Some(&names.join("\n")));
+            list.add_css_class("monospace");
+            list.add_css_class("caption");
+            list.add_css_class("dim-label");
+            list.set_wrap(true);
+            content.append(&list);
+            if let Some(note) = note {
+                let l = gtk::Label::new(Some(&note));
+                l.add_css_class("error");
+                l.set_wrap(true);
+                content.append(&l);
+            }
+            let rows = gtk::ListBox::new();
+            rows.add_css_class("boxed-list");
+            rows.set_selection_mode(gtk::SelectionMode::None);
+            let pw = adw::PasswordEntryRow::new();
+            pw.set_title(&i18n("Password"));
+            pw.set_activates_default(true);
+            rows.append(&pw);
+            content.append(&rows);
+            dialog.set_extra_child(Some(&content));
+            dialog.add_responses(&[("cancel", &i18n("Cancel")), ("ok", &i18n("Install Key"))]);
+            dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
+            dialog.set_default_response(Some("ok"));
+            dialog.set_close_response("cancel");
+            let p = pw.clone();
+            glib::idle_add_local_once(move || {
+                p.grab_focus();
+            });
+            let r = dialog.choose_future(&parent()).await;
+            let _ = reply.send((r == "ok").then(|| pw.text().to_string()));
+        }
         Prompt::Secret { host, prompt, reply } => {
             let dialog = adw::AlertDialog::new(Some(&host), Some(&prompt));
             let list = gtk::ListBox::new();

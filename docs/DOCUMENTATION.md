@@ -40,6 +40,15 @@ site comes back to the folder it was in.
 **Quick Connect** (Ctrl+K) connects without saving a site. The connection
 shows as a ring in the rail until it is closed; its menu has **Save as Site**.
 
+### A key the server does not know yet
+
+When an SFTP server refuses the site's key (a key file, or the keys in the
+SSH agent) but accepts passwords, Cargo offers to install the key: type the
+account's password once, and the public key is added to
+`~/.ssh/authorized_keys` on the server, as `ssh-copy-id` does. The file is
+only added to, never rewritten, and a missing `~/.ssh` is created with the
+permissions sshd expects. The connection then signs in with the key.
+
 ### The first connection to a server
 
 An SFTP server's key, or a TLS certificate the system does not trust, is

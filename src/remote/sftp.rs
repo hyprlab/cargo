@@ -5,9 +5,12 @@
 //! SFTP v3 server names owners and groups), errors keep their status codes,
 //! and transfers keep many reads or writes in flight (see [`transfer`]).
 
+pub mod install;
 mod known_hosts;
 mod ssh;
 mod transfer;
+
+pub use ssh::public_keys;
 
 use std::collections::HashMap;
 use std::sync::Arc;

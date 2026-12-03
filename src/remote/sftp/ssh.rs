@@ -788,10 +788,79 @@ async fn key_file(
         }
     }
     console.info(i18n("Key refused"));
-    Err(Error::auth(i18n_f(
-        "The server refused the key {path} for {user}.",
-        &[("path", shown), ("user", user)],
-    )))
+    Err(Error::new(
+        refused_kind(methods),
+        i18n_f(
+            "The server refused the key {path} for {user}.",
+            &[("path", shown), ("user", user)],
+        ),
+    ))
+}
+
+/// A refused key the user can do something about here: the server also
+/// takes a password, so the key can be installed with it.
+fn refused_kind(methods: &MethodSet) -> ErrorKind {
+    if offers(methods, MethodKind::Password) || offers(methods, MethodKind::KeyboardInteractive) {
+        ErrorKind::KeyRefused
+    } else {
+        ErrorKind::Auth
+    }
+}
+
+/// The public keys the site signs in with, in authorized_keys form
+/// ("ssh-ed25519 AAAA... comment"): the key file's (from its .pub beside it,
+/// or worked out from the private key), or every key the agent holds.
+pub async fn public_keys(spec: &ConnectSpec, console: &Console, prompter: &dyn Prompter) -> Result<Vec<String>> {
+    match spec.auth {
+        AuthMethod::KeyFile => {
+            let shown = spec.key_path.as_deref().map(str::trim).unwrap_or_default();
+            let path = expand_home(shown);
+            let mut pub_path = path.clone().into_os_string();
+            pub_path.push(".pub");
+            if let Ok(text) = tokio::fs::read_to_string(&pub_path).await {
+                if let Some(line) = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')) {
+                    return Ok(vec![line.to_string()]);
+                }
+            }
+            let text = tokio::fs::read_to_string(&path).await.map_err(Error::local)?;
+            let key = load_key(&text, shown, spec, console, prompter).await?;
+            let line = key
+                .public_key()
+                .to_openssh()
+                .map_err(|e| Error::new(ErrorKind::Local, e.to_string()))?;
+            Ok(vec![line])
+        }
+        AuthMethod::Agent => {
+            let Some(socket) = agent_socket() else {
+                return Err(Error::auth(i18n("No SSH agent is running.")));
+            };
+            let mut agent = AgentClient::connect_uds(&socket)
+                .await
+                .map_err(|e| Error::auth(e.to_string()))?;
+            let identities = agent.request_identities().await.map_err(|e| Error::auth(e.to_string()))?;
+            let mut out = Vec::new();
+            for identity in identities {
+                // Certificates are signed for the server by someone else;
+                // only plain keys go into authorized_keys.
+                if let AgentIdentity::PublicKey { key, .. } = &identity {
+                    let mut fields: Vec<String> = key
+                        .to_openssh()
+                        .map_err(|e| Error::new(ErrorKind::Local, e.to_string()))?
+                        .split_whitespace()
+                        .take(2)
+                        .map(str::to_string)
+                        .collect();
+                    let comment = identity.comment().to_string();
+                    if !comment.is_empty() {
+                        fields.push(comment);
+                    }
+                    out.push(fields.join(" "));
+                }
+            }
+            Ok(out)
+        }
+        _ => Ok(Vec::new()),
+    }
 }
 
 /// Where the SSH agent listens: SSH_AUTH_SOCK, or else the sockets GNOME's
@@ -919,8 +988,8 @@ async fn agent(
         }
         console.info(i18n("Key refused"));
     }
-    Err(Error::auth(i18n_f(
-        "The server refused every key in the SSH agent for {user}.",
-        &[("user", user)],
-    )))
+    Err(Error::new(
+        refused_kind(methods),
+        i18n_f("The server refused every key in the SSH agent for {user}.", &[("user", user)]),
+    ))
 }

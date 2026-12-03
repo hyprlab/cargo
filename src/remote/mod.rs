@@ -208,6 +208,9 @@ pub enum ErrorKind {
     Connection,
     /// The server turned down the credentials.
     Auth,
+    /// The SSH server refused the key but takes a password: signing in
+    /// once with the password can install the key (`ssh-copy-id`).
+    KeyRefused,
     NotFound,
     Permission,
     /// The user declined a host key or a certificate.

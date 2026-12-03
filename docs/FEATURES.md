@@ -8,6 +8,8 @@
   data connection for servers that require it.
 - SFTP, signing in with a password, a key file (passphrases included) or the
   SSH agent, with several requests in flight so transfers run at full speed.
+  A key the server refuses can be installed on it with the account's password,
+  as `ssh-copy-id` does, without leaving the app.
 - WebDAV over HTTP or HTTPS, with Basic and Digest sign-in.
 - Amazon S3 and S3-compatible storage, with Signature Version 4, multipart
   uploads for large files and the bucket's region found automatically.
