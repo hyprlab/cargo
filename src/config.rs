@@ -74,7 +74,6 @@ pub struct Settings {
     pub reconnect_last_site: bool,
     pub confirm_delete: bool,
     pub remote_double_click: DoubleClick,
-    pub connect_on_click: bool,
 
     // Appearance
     pub color_scheme: ColorScheme,
@@ -129,7 +128,6 @@ impl Default for Settings {
             reconnect_last_site: false,
             confirm_delete: true,
             remote_double_click: DoubleClick::Download,
-            connect_on_click: true,
             color_scheme: ColorScheme::System,
             show_status_bar: true,
             rail_status_dots: true,
@@ -198,6 +196,15 @@ fn load() -> Settings {
             let _ = std::fs::copy(&path, aside);
             Settings::default()
         }
+    }
+}
+
+/// Read one thing from the settings without copying them all: for code that
+/// runs per item, such as a list's sorting and filtering.
+pub fn with<T>(f: impl FnOnce(&Settings) -> T) -> T {
+    match store().read() {
+        Ok(s) => f(&s),
+        Err(e) => f(&e.into_inner()),
     }
 }
 

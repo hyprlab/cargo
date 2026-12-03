@@ -9,7 +9,9 @@
 //! mv FROM TO, chmod OCTAL PATH, touch PATH EPOCH, home.
 //! CARGO_PROBE_KEY=path signs in with a key file, CARGO_PROBE_AGENT=1 with
 //! the agent, CARGO_PROBE_TRUST=1 trusts unknown host keys and
-//! certificates, CARGO_PROBE_NOVERIFY=1 skips certificate checks.
+//! certificates, CARGO_PROBE_NOVERIFY=1 skips certificate checks,
+//! CARGO_PROBE_ACTIVE=1 uses active FTP, CARGO_PROBE_HTTP=1 reaches an S3
+//! server over plain HTTP.
 
 use std::sync::Arc;
 
@@ -47,7 +49,18 @@ async fn main() {
     };
     let spec = ConnectSpec {
         protocol: Some(protocol),
-        host: url.host_str().unwrap_or("").to_string(),
+        // CARGO_PROBE_HTTP=1: plain HTTP to a local S3 server (the S3
+        // backend's http:// escape hatch).
+        host: if std::env::var_os("CARGO_PROBE_HTTP").is_some() {
+            format!("http://{}", url.host_str().unwrap_or(""))
+        } else {
+            url.host_str().unwrap_or("").to_string()
+        },
+        ftp_mode: if std::env::var_os("CARGO_PROBE_ACTIVE").is_some() {
+            remote::FtpMode::Active
+        } else {
+            remote::FtpMode::Passive
+        },
         port: url.port().unwrap_or(0),
         user: percent_encoding::percent_decode_str(url.username())
             .decode_utf8_lossy()

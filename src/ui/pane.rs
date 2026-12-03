@@ -72,7 +72,7 @@ impl Pane {
         let filter = gtk::CustomFilter::new(move |obj| {
             let row = obj.downcast_ref::<glib::BoxedAnyObject>().map(|b| b.borrow::<Row>().clone());
             let Some(row) = row else { return false };
-            if row.entry.is_hidden() && !crate::config::get().show_hidden {
+            if row.entry.is_hidden() && !crate::config::with(|s| s.show_hidden) {
                 return false;
             }
             let needle = ft.borrow();

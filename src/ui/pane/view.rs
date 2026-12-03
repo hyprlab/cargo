@@ -138,7 +138,8 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
     view.add_css_class("file-list");
     view.set_show_column_separators(false);
     view.set_reorderable(false);
-    view.set_enable_rubberband(true);
+    // No rubber band: it would start where a drag to the other pane should.
+    view.set_enable_rubberband(false);
 
     let name = column(
         &crate::i18n::i18n("Name"),
@@ -215,7 +216,7 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
         text_cell(0.0, &["numeric", "dim-label"]),
         |w, r| {
             if let Some(l) = w.downcast_ref::<gtk::Label>() {
-                l.set_text(&format_date(r.entry.modified, crate::config::get().date_style));
+                l.set_text(&format_date(r.entry.modified, crate::config::with(|s| s.date_style)));
             }
         },
     );
@@ -242,7 +243,7 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
     view.sort_by_column(Some(&name), gtk::SortType::Ascending);
 
     let folders = gtk::CustomSorter::new(|a, b| {
-        if !crate::config::get().folders_first {
+        if !crate::config::with(|s| s.folders_first) {
             return gtk::Ordering::Equal;
         }
         match (row(a), row(b)) {

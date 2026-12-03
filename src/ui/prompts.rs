@@ -162,7 +162,14 @@ async fn show(p: Prompt) {
             list.add_css_class("boxed-list");
             list.set_selection_mode(gtk::SelectionMode::None);
             let pw = adw::PasswordEntryRow::new();
-            pw.set_title(&i18n("Answer"));
+            let lower = prompt.to_lowercase();
+            pw.set_title(&if lower.contains("passphrase") {
+                i18n("Passphrase")
+            } else if lower.contains("password") {
+                i18n("Password")
+            } else {
+                i18n("Answer")
+            });
             pw.set_activates_default(true);
             list.append(&pw);
             dialog.set_extra_child(Some(&list));

@@ -19,6 +19,7 @@ struct RowParts {
     icon: gtk::Image,
     state: Cell<State>,
     rate: Cell<f64>,
+    total: Cell<u64>,
     title: String,
 }
 
@@ -162,6 +163,7 @@ impl Transfers {
                         return;
                     }
                     r.rate.set(rate);
+                    r.total.set(total);
                     let fraction = if total > 0 { done as f64 / total as f64 } else { 0.0 };
                     r.bar.set_fraction(fraction.clamp(0.0, 1.0));
                     let mut parts = vec![i18n_f(
@@ -269,6 +271,7 @@ impl Transfers {
                 icon,
                 state: Cell::new(State::Queued),
                 rate: Cell::new(0.0),
+                total: Cell::new(0),
                 title,
             },
         );
@@ -284,7 +287,12 @@ impl Transfers {
                 Outcome::Done => {
                     r.state.set(State::Done);
                     r.bar.set_fraction(1.0);
-                    r.subtitle.set_text(&i18n("Done"));
+                    let total = r.total.get();
+                    r.subtitle.set_text(&if total > 0 {
+                        i18n_f("Done · {size}", &[("size", &format_size(total))])
+                    } else {
+                        i18n("Done")
+                    });
                     r.subtitle.remove_css_class("error");
                     r.icon.set_icon_name(Some("object-select-symbolic"));
                     r.button.set_icon_name("window-close-symbolic");

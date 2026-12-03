@@ -330,7 +330,34 @@ impl Win {
         let _ = main_view;
 
         let me = Rc::downgrade(self);
+        let leaving = Rc::new(Cell::new(false));
         self.window.connect_close_request(move |w| {
+            // Transfers still running: ask first, or they stop half done.
+            if let Some(me) = me.upgrade() {
+                let running = me.drawer.transfers.active();
+                if running > 0 && !leaving.get() {
+                    let (w2, leaving) = (w.clone(), leaving.clone());
+                    glib::spawn_future_local(async move {
+                        let ok = crate::ui::dialogs::confirm(
+                            &i18n("Stop Transfers and Quit?"),
+                            &ni18n_f(
+                                "{n} transfer is still running. Files it was writing are left incomplete.",
+                                "{n} transfers are still running. Files they were writing are left incomplete.",
+                                running,
+                                &[("n", &running.to_string())],
+                            ),
+                            &i18n("Quit"),
+                            true,
+                        )
+                        .await;
+                        if ok {
+                            leaving.set(true);
+                            w2.close();
+                        }
+                    });
+                    return glib::Propagation::Stop;
+                }
+            }
             let (width, height) = w.default_size();
             let max = w.is_maximized();
             crate::config::update(|s| {
@@ -812,7 +839,7 @@ impl Win {
             .map(|e| Item {
                 local: std::path::PathBuf::from(self.local.path_of(&e.name)),
                 remote: self.remote.path_of(&e.name),
-                is_dir: e.is_dir && !(side == Side::Remote && e.is_link),
+                is_dir: e.is_dir,
             })
             .collect();
         let dir = if side == Side::Local { Direction::Upload } else { Direction::Download };
@@ -853,7 +880,7 @@ impl Win {
             .map(|e| Item {
                 local: std::path::PathBuf::from(self.local.path_of(&e.name)),
                 remote: crate::remote::path::join(&dir, &e.name),
-                is_dir: e.is_dir && !e.is_link,
+                is_dir: e.is_dir,
             })
             .collect();
         transfer::enqueue(Request::copy(&site, Direction::Download, items));

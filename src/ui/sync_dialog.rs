@@ -45,14 +45,14 @@ pub fn open(win: &Rc<Win>) {
     let options = adw::PreferencesGroup::new();
     let direction = combo_row(
         &i18n("Direction"),
-        "",
-        &[i18n("Make the server match this computer"), i18n("Make this computer match the server")],
+        &i18n("The other side is made to match."),
+        &[i18n("Upload to the Server"), i18n("Download to This Computer")],
         0,
     );
     let compare = combo_row(
         &i18n("Copy a File When"),
         "",
-        &[i18n("It is newer or its size differs"), i18n("Its size differs"), i18n("Always")],
+        &[i18n("Newer or Resized"), i18n("Resized"), i18n("Always")],
         0,
     );
     let delete = switch_row(

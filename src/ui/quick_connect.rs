@@ -72,10 +72,14 @@ pub fn open(win: &Rc<Win>) {
         }
         let _ = &pr;
     });
-    let (c, pr, po, us) = (connect.clone(), protocol.clone(), port.clone(), user.clone());
+    let start_path = Rc::new(std::cell::RefCell::new(String::new()));
+    let (c, pr, po, us, sp) = (connect.clone(), protocol.clone(), port.clone(), user.clone(), start_path.clone());
     host.connect_changed(move |h| {
         let text = h.text().to_string();
-        if let Some((p, server, port, user, _)) = parse_url(&text) {
+        if let Some((p, server, port, user, path)) = parse_url(&text) {
+            if path.len() > 1 {
+                *sp.borrow_mut() = path;
+            }
             if let Some(i) = Protocol::ALL.iter().position(|q| *q == p) {
                 pr.set_selected(i as u32);
             }
@@ -108,6 +112,7 @@ pub fn open(win: &Rc<Win>) {
             AuthMethod::Password
         };
         site.transient = true;
+        site.remote_path = start_path.borrow().clone();
         crate::secrets::set_transient(&site.id, &pw);
         d.close();
         w.add_transient(site);
