@@ -1,0 +1,8 @@
+[cargo-beta]
+name=Cargo (beta)
+baseurl=https://cargo.hyprlab.co/rpm/beta/
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://cargo.hyprlab.co/rpm/cargo.asc
+metadata_expire=1d

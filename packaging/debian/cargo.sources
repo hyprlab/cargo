@@ -1,0 +1,7 @@
+# Cargo, from https://cargo.hyprlab.co/
+Types: deb
+URIs: https://cargo.hyprlab.co/deb
+Suites: stable
+Components: main
+Signed-By:
+ @SIGNING_KEY@ tools/fetch-repo-files.sh writes the key here

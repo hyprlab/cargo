@@ -8,3 +8,6 @@ po/.build/
 .flatpak-builder/
 cargo-sources.json
 build-dir/
+/packaging/out/
+/AppDir/
+*.local.yml
