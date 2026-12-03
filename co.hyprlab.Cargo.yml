@@ -1,11 +1,24 @@
-# Flatpak manifest for Cargo.
+# Flatpak manifest for Cargo, the self-hosted Flatpak distributed from
+# cargo.hyprlab.co. The GNOME runtime and SDK come from the Flathub remote,
+# which is only where they are hosted; Cargo itself is not on Flathub.
 #
-# Local test build:
-#   flatpak run --command=flatpak-cargo-generator org.flatpak.Builder Cargo.lock -o cargo-sources.json
+# The source is the release tag, pinned to its commit by
+# tools/pin-manifest.sh after the tag is pushed (a commit cannot hold its own
+# hash). To build the working tree instead, as for a test:
+#
+#   python3 flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json
+#   tools/local-manifest.sh /tmp/cargo-local.yml
 #   flatpak install flathub org.gnome.Sdk//50 org.gnome.Platform//50 \
 #       org.freedesktop.Sdk.Extension.rust-stable//25.08
-#   flatpak-builder --user --install --force-clean build-dir co.hyprlab.Cargo.yml
+#   flatpak-builder --user --install --force-clean build-dir /tmp/cargo-local.yml
 #   flatpak run co.hyprlab.Cargo
+#
+# flatpak-cargo-generator.py is
+# https://github.com/flatpak/flatpak-builder-tools/blob/master/cargo/flatpak-cargo-generator.py
+# (it wants python3-aiohttp and python3-tomlkit), or
+# `flatpak run --command=flatpak-cargo-generator org.flatpak.Builder`.
+# cargo-sources.json pins every crate tarball so the build in the sandbox
+# needs no network; it is made from Cargo.lock and is not committed.
 id: co.hyprlab.Cargo
 runtime: org.gnome.Platform
 runtime-version: '50'
@@ -13,6 +26,9 @@ sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 command: cargo-ftp
+# Keep the message catalogues in the app itself: by default flatpak-builder
+# moves them to a .Locale extension that installs only the system's
+# languages.
 separate-locales: false
 
 finish-args:
@@ -36,21 +52,20 @@ build-options:
 modules:
   - name: cargo-ftp
     buildsystem: simple
+    # Leave the binary as cargo built it, symbol table included, so a crash
+    # report's backtrace names Cargo's functions. flatpak-builder would
+    # otherwise strip it into a .Debug extension nobody installs.
     build-options:
       no-debuginfo: true
     build-commands:
       - cargo --offline fetch --manifest-path Cargo.toml --verbose
-      - cargo --offline build --release --verbose
+      - cargo --offline build --release --locked --verbose
       - install -Dm755 target/release/cargo-ftp /app/bin/cargo-ftp
-      - for po in po/*.po; do [ -e "$po" ] || continue; lang=$(basename "$po" .po); install -d /app/share/locale/$lang/LC_MESSAGES; msgfmt -o /app/share/locale/$lang/LC_MESSAGES/cargo-ftp.mo "$po"; done
-      - install -d /app/share/applications && msgfmt --desktop --template=data/co.hyprlab.Cargo.desktop -d po -o /app/share/applications/co.hyprlab.Cargo.desktop
-      - (cd data/icons && find hicolor -type f) | while read -r icon; do install -Dm644 "data/icons/$icon" "/app/share/icons/$icon"; done
-      - install -d /app/share/metainfo && msgfmt --xml --template=data/co.hyprlab.Cargo.metainfo.xml -d po -o /app/share/metainfo/co.hyprlab.Cargo.metainfo.xml
+      # Launcher, metainfo, icons and message catalogues, the same files the
+      # RPM, the Debian package and the AppImage carry.
+      - sh tools/install-data.sh /app
     sources:
-      - type: dir
-        path: .
-        skip:
-          - target
-          - build-dir
-          - .flatpak-builder
+      - type: git
+        url: https://github.com/hyprlab/cargo.git
+        tag: v1.0.0
       - cargo-sources.json

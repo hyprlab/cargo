@@ -1,0 +1,74 @@
+# Flatpak manifest for the Cargo beta, published from the same repository as
+# the stable app (cargo.hyprlab.co/flatpak) on the ostree branch "beta", with
+# app ID co.hyprlab.Cargo.Beta so it installs beside the stable app. Built
+# with the `beta` cargo feature: "Cargo (beta)", its own app ID, and its
+# files kept in the stable app's ~/.var/app folder so both installs share
+# sites and settings. Built for x86_64 on the maintainer's machine and for
+# aarch64 by .github/workflows/build-arm64.yml from the beta tag.
+#
+# Keep finish-args and build-commands in step with co.hyprlab.Cargo.yml: the
+# beta is the stable app's next version, not another app.
+#
+# The source is the beta tag, pinned to its commit by tools/pin-manifest.sh
+# after the tag is pushed. Build it with (see docs/RELEASING.md):
+#
+#   python3 flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json
+#   flatpak-builder --user --force-clean --repo=dist/repo --default-branch=beta \
+#     --mirror-screenshots-url=https://dl.flathub.org/media \
+#     dist/build-dir-beta co.hyprlab.Cargo.Beta.yml
+#
+# or the working tree, through tools/local-manifest.sh (see the stable
+# manifest).
+id: co.hyprlab.Cargo.Beta
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cargo-ftp-beta
+# Keep the message catalogues in the app itself (see the stable manifest).
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --share=network                              # the servers
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --talk-name=org.freedesktop.secrets          # passwords in the keyring
+  - --filesystem=home                            # the local pane, and downloads into it
+  - --filesystem=/run/media                      # removable drives in the local pane
+  - --filesystem=/media
+  - --filesystem=xdg-run/gcr:ro                  # GNOME's SSH agent socket
+  - --filesystem=xdg-run/keyring:ro
+  # The stable app's sandbox folder, which `home` above does not reach: the
+  # beta keeps its config, data and cache there (src/paths.rs), so a tester
+  # has the same sites either way. :create makes the folder on the host when
+  # the stable app was never installed; without it the grant is skipped and
+  # the beta writes to a throwaway folder, losing its sites on quit. A later
+  # stable install then finds the folder it would have made itself.
+  - --filesystem=~/.var/app/co.hyprlab.Cargo:create
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/cargo-ftp/cargo
+
+modules:
+  - name: cargo-ftp
+    buildsystem: simple
+    # Leave the binary as cargo built it (see the stable manifest).
+    build-options:
+      no-debuginfo: true
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --verbose
+      - cargo --offline build --release --locked --features beta --verbose
+      # cargo-ftp-beta, as in the native beta packages, so one launcher
+      # serves every package of the beta.
+      - install -Dm755 target/release/cargo-ftp /app/bin/cargo-ftp-beta
+      - sh tools/install-data.sh --beta /app
+    sources:
+      - type: git
+        url: https://github.com/hyprlab/cargo.git
+        tag: v1.0.0-beta.1
+      - cargo-sources.json
