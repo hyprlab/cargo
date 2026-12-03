@@ -37,6 +37,7 @@ pub fn install(pane: &Rc<Pane>) {
         }
     });
     add("new-folder", |p| p.new_folder());
+    add("new-file", |p| p.new_file());
     add("rename", |p| p.rename());
     add("delete", |p| p.delete());
     add("info", |p| p.info());
@@ -109,6 +110,7 @@ fn folder_menu(side: Side) -> gio::Menu {
     let menu = gio::Menu::new();
     let first = gio::Menu::new();
     first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
+    first.append(Some(&i18n("New File…")), Some("pane.new-file"));
     first.append(Some(&i18n("Filter…")), Some("pane.filter"));
     menu.append_section(None, &first);
     let second = gio::Menu::new();
@@ -169,6 +171,7 @@ impl Pane {
         } else {
             let first = gio::Menu::new();
             first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
+            first.append(Some(&i18n("New File…")), Some("pane.new-file"));
             first.append(Some(&i18n("Reload")), Some("pane.reload"));
             first.append(Some(&i18n("Select All")), Some("pane.select-all"));
             menu.append_section(None, &first);
@@ -230,6 +233,25 @@ impl Pane {
                     me.after_change(Some(name));
                 }
                 Err(e) => me.report(&i18n_f("Could not create the folder: {reason}", &[("reason", &e.message)])),
+            }
+        });
+    }
+
+    pub fn new_file(self: &Rc<Self>) {
+        if !self.is_connected() || self.cwd().is_empty() {
+            return;
+        }
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let Some(name) =
+                dialogs::ask_name(&i18n("New File"), "", &i18n("Create"), &me.existing_names()).await
+            else {
+                return;
+            };
+            let path = me.path_of(&name);
+            match op(&me.source(), Op::Touch(path)).await {
+                Ok(()) => me.after_change(Some(name)),
+                Err(e) => me.report(&i18n_f("Could not create the file: {reason}", &[("reason", &e.message)])),
             }
         });
     }
@@ -407,6 +429,7 @@ impl Pane {
 
 enum Op {
     Mkdir(String),
+    Touch(String),
     Rename(String, String),
     Remove(Vec<(String, bool)>),
     Chmod(Vec<String>, u32),
@@ -421,6 +444,13 @@ async fn op(source: &Source, op: Op) -> Result<()> {
                 let mut b = LocalBackend;
                 match op {
                     Op::Mkdir(p) => b.mkdir(&p).await,
+                    Op::Touch(p) => tokio::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&p)
+                        .await
+                        .map(|_| ())
+                        .map_err(crate::remote::Error::local),
                     Op::Rename(f, t) => b.rename(&f, &t).await,
                     Op::Remove(items) => {
                         for (p, dir) in items {
@@ -443,6 +473,7 @@ async fn op(source: &Source, op: Op) -> Result<()> {
             runtime::run(async move {
                 match op {
                     Op::Mkdir(p) => s.mkdir(&p).await,
+                    Op::Touch(p) => s.touch(&p).await,
                     Op::Rename(f, t) => s.rename(&f, &t).await,
                     Op::Remove(items) => s.remove(items).await,
                     Op::Chmod(paths, mode) => s.chmod(paths, mode).await,

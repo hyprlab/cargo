@@ -474,6 +474,17 @@ impl Win {
             RailEvent::MoveDown(id) => self.move_site(&id, 1),
             RailEvent::Remove(id) => self.remove_site_confirm(&id),
             RailEvent::Save(id) => self.save_transient(&id),
+            RailEvent::ShowConsole(id) => {
+                let conn = self
+                    .conns
+                    .borrow()
+                    .get(&id)
+                    .and_then(|c| c.session.as_ref().map(|s| s.console.conn()));
+                self.set_drawer(Some("console"));
+                if let Some(conn) = conn {
+                    self.drawer.console.show_conn(conn);
+                }
+            }
         }
     }
 

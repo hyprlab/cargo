@@ -31,6 +31,8 @@ enum Op {
     List(String),
     Stat(String),
     Mkdir(String),
+    /// An empty file.
+    Touch(String),
     /// Paths and whether each is a folder (removed with what it holds).
     Remove(Vec<(String, bool)>),
     Rename(String, String),
@@ -117,6 +119,10 @@ impl Session {
 
     pub async fn mkdir(&self, path: &str) -> Result<()> {
         self.call(Op::Mkdir(path.to_string())).await.map(|_| ())
+    }
+
+    pub async fn touch(&self, path: &str) -> Result<()> {
+        self.call(Op::Touch(path.to_string())).await.map(|_| ())
     }
 
     pub async fn remove(&self, items: Vec<(String, bool)>) -> Result<()> {
@@ -217,6 +223,12 @@ async fn exec(b: &mut dyn Backend, op: &Op) -> Result<Out> {
         Op::List(p) => b.list(p).await.map(Out::Entries),
         Op::Stat(p) => b.stat(p).await.map(Out::Entry),
         Op::Mkdir(p) => b.mkdir(p).await.map(|_| Out::Unit),
+        Op::Touch(p) => {
+            let mut empty = tokio::io::empty();
+            b.upload(p, 0, &mut empty, 0, &remote::Progress::default())
+                .await
+                .map(|_| Out::Unit)
+        }
         Op::Remove(items) => {
             for (p, dir) in items {
                 remote::remove_recursive(b, p, *dir).await?;

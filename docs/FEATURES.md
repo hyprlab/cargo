@@ -40,7 +40,7 @@
 
 ## Working on the server
 
-- New folder, rename, delete, and permissions with an owner, group and others
+- New folder, new file, rename, delete, and permissions with an owner, group and others
   grid.
 - Open in Editor: the file opens in the default application (or a command of
   your choosing), and each save is sent back.

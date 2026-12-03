@@ -40,6 +40,8 @@ pub enum RailEvent {
     Remove(String),
     /// Keep a Quick Connect session as a site.
     Save(String),
+    /// Show only this site's lines in the console.
+    ShowConsole(String),
 }
 
 /// One site, as the rail draws it.
@@ -99,7 +101,7 @@ impl Rail {
 
     fn install_actions(&self) {
         let group = gio::SimpleActionGroup::new();
-        let names: [(&str, fn(String) -> RailEvent); 8] = [
+        let names: [(&str, fn(String) -> RailEvent); 9] = [
             ("connect", RailEvent::Connect),
             ("disconnect", RailEvent::Disconnect),
             ("edit", RailEvent::Edit),
@@ -108,6 +110,7 @@ impl Rail {
             ("move-down", RailEvent::MoveDown),
             ("remove", RailEvent::Remove),
             ("save", RailEvent::Save),
+            ("console", RailEvent::ShowConsole),
         ];
         for (name, make) in names {
             let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
@@ -345,6 +348,7 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
     let first = gio::Menu::new();
     if connected {
         first.append_item(&item(&i18n("Disconnect"), "rail.disconnect"));
+        first.append_item(&item(&i18n("Show in Console"), "rail.console"));
     } else {
         first.append_item(&item(&i18n("Connect"), "rail.connect"));
     }

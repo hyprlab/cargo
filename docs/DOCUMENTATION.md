@@ -84,7 +84,8 @@ transfer.
 
 **Console** in the rail (or Ctrl+Shift+C) shows every command sent and every
 reply received, for every connection, transfers included. The menu above it
-shows one connection at a time. Lines can be copied or saved to a file.
+shows one connection at a time; **Show in Console** in a connected site's
+menu in the rail opens it on that site. Lines can be copied or saved to a file.
 Passwords are never shown.
 
 ## Permissions
