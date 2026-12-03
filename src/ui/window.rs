@@ -447,6 +447,7 @@ impl Win {
                     color: s.color.clone(),
                     state: conns.get(&s.id).map(|c| c.state),
                     transient: s.transient,
+                    ssh: s.protocol == crate::remote::Protocol::Sftp,
                 })
                 .collect(),
             picked: self.current.borrow().clone(),
@@ -474,6 +475,7 @@ impl Win {
             RailEvent::MoveDown(id) => self.move_site(&id, 1),
             RailEvent::Remove(id) => self.remove_site_confirm(&id),
             RailEvent::Save(id) => self.save_transient(&id),
+            RailEvent::Terminal(id) => self.open_terminal(&id),
             RailEvent::ShowConsole(id) => {
                 let conn = self
                     .conns
@@ -906,6 +908,37 @@ impl Win {
                 crate::config::DoubleClick::Edit => self.edit_remote(entry),
                 crate::config::DoubleClick::Nothing => {}
             },
+        }
+    }
+
+    /// Sign in to an SFTP site with ssh in the desktop's terminal, in the
+    /// folder the server pane shows when it shows that site.
+    fn open_terminal(&self, id: &str) {
+        let Some(site) = self.site(id) else { return };
+        let quote = |s: &str| glib::shell_quote(s).to_string_lossy().into_owned();
+        let mut cmd = String::from("ssh");
+        if site.port != 0 && site.port != 22 {
+            cmd.push_str(&format!(" -p {}", site.port));
+        }
+        if site.auth == crate::remote::AuthMethod::KeyFile && !site.key_path.is_empty() {
+            cmd.push_str(&format!(" -i {}", quote(&crate::sites::expand_home(&site.key_path))));
+        }
+        let target = if site.user.is_empty() { site.host.clone() } else { format!("{}@{}", site.user, site.host) };
+        let showing = self.current.borrow().as_deref() == Some(id);
+        let dir = if showing { self.remote.cwd() } else { site.remote_path.clone() };
+        if dir.is_empty() {
+            cmd.push_str(&format!(" {}", quote(&target)));
+        } else {
+            let remote_cmd = format!("cd {} && exec $SHELL -l", quote(&dir));
+            cmd.push_str(&format!(" -t {} {}", quote(&target), quote(&remote_cmd)));
+        }
+        match gio::AppInfo::create_from_commandline(&cmd, Some("ssh"), gio::AppInfoCreateFlags::NEEDS_TERMINAL) {
+            Ok(app) => {
+                if let Err(e) = app.launch(&[], gio::AppLaunchContext::NONE) {
+                    self.report_error(&i18n_f("Could not open a terminal: {reason}", &[("reason", &e.to_string())]));
+                }
+            }
+            Err(e) => self.report_error(&i18n_f("Could not open a terminal: {reason}", &[("reason", &e.to_string())])),
         }
     }
 

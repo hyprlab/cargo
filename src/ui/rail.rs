@@ -42,6 +42,8 @@ pub enum RailEvent {
     Save(String),
     /// Show only this site's lines in the console.
     ShowConsole(String),
+    /// An SSH session to the site in the desktop's terminal.
+    Terminal(String),
 }
 
 /// One site, as the rail draws it.
@@ -55,6 +57,8 @@ pub struct RailSite {
     pub color: String,
     pub state: Option<SessionState>,
     pub transient: bool,
+    /// An SSH server, which a terminal can sign in to.
+    pub ssh: bool,
 }
 
 /// Everything the rail shows.
@@ -101,7 +105,7 @@ impl Rail {
 
     fn install_actions(&self) {
         let group = gio::SimpleActionGroup::new();
-        let names: [(&str, fn(String) -> RailEvent); 9] = [
+        let names: [(&str, fn(String) -> RailEvent); 10] = [
             ("connect", RailEvent::Connect),
             ("disconnect", RailEvent::Disconnect),
             ("edit", RailEvent::Edit),
@@ -111,6 +115,7 @@ impl Rail {
             ("remove", RailEvent::Remove),
             ("save", RailEvent::Save),
             ("console", RailEvent::ShowConsole),
+            ("terminal", RailEvent::Terminal),
         ];
         for (name, make) in names {
             let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
@@ -351,6 +356,9 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
         first.append_item(&item(&i18n("Show in Console"), "rail.console"));
     } else {
         first.append_item(&item(&i18n("Connect"), "rail.connect"));
+    }
+    if s.ssh {
+        first.append_item(&item(&i18n("Open in Terminal"), "rail.terminal"));
     }
     menu.append_section(None, &first);
     let second = gio::Menu::new();
