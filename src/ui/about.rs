@@ -175,14 +175,20 @@ pub fn open_window(parent: &gtk::Window) {
     let nav = adw::NavigationView::new();
 
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    page.set_margin_top(18);
+    // The page runs up under the flat header bar (see below): only the
+    // close button sits beside the icon, not a bar's height above it.
+    page.set_margin_top(12);
     page.set_margin_bottom(12);
     identity(&page);
     let info = boxed_list();
     info.set_margin_top(20);
     let what = crate::i18n::i18n_f("What's new in {version}", &[("version", env!("CARGO_PKG_VERSION"))]);
     info.append(&page_row(&i18n("Release Notes"), Some(&what), &nav, "notes"));
-    info.append(&page_row(&i18n("Credits"), None, &nav, "credits"));
+    // Credits only once there is somebody to thank.
+    let has_credits = !credits(CONTRIBUTORS).is_empty() || !credits(TRANSLATORS).is_empty();
+    if has_credits {
+        info.append(&page_row(&i18n("Credits"), None, &nav, "credits"));
+    }
     page.append(&info);
     links(&page);
     let footer = gtk::Label::new(Some(&i18n("© 2026 Hyprlab")));
@@ -202,15 +208,18 @@ pub fn open_window(parent: &gtk::Window) {
     header.set_show_title(false);
     let view = adw::ToolbarView::new();
     view.add_top_bar(&header);
+    view.set_extend_content_to_top_edge(true);
     view.set_content(Some(&scroller));
     nav.add(&adw::NavigationPage::builder().title(title.as_str()).tag("main").child(&view).build());
     nav.add(&notes::page());
-    nav.add(&credits_page());
+    if has_credits {
+        nav.add(&credits_page());
+    }
     win.set_content(Some(&nav));
 
     // Tall enough for the whole page without a scroll bar, but never past
     // the screen, where the page scrolls after all.
-    let h = header.measure(gtk::Orientation::Vertical, 460).1 + clamp.measure(gtk::Orientation::Vertical, 460).1;
+    let h = clamp.measure(gtk::Orientation::Vertical, 460).1;
     let screen = parent
         .surface()
         .and_then(|s| s.display().monitor_at_surface(&s))
