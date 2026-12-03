@@ -206,9 +206,9 @@ impl Transfers {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         line.add_css_class("transfer-row");
         let icon = gtk::Image::from_icon_name(match direction {
-            Direction::Upload => "go-up-symbolic",
-            Direction::Download => "go-down-symbolic",
-            Direction::Sync => "emblem-synchronizing-symbolic",
+            Direction::Upload => "cargo-upload-symbolic",
+            Direction::Download => "cargo-download-symbolic",
+            Direction::Sync => "cargo-sync-symbolic",
         });
         icon.add_css_class("transfer-icon");
         line.append(&icon);

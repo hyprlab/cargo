@@ -209,8 +209,8 @@ fn show_plan(actions: &[Action], summary: &gtk::Label, list: &gtk::ListBox) {
     for a in actions.iter().take(300) {
         let row = adw::ActionRow::new();
         let (icon, title, sub) = match a {
-            Action::Upload { remote, size, .. } => ("go-up-symbolic", remote.clone(), format_size(*size)),
-            Action::Download { local, size, .. } => ("go-down-symbolic", local.to_string_lossy().into_owned(), format_size(*size)),
+            Action::Upload { remote, size, .. } => ("cargo-upload-symbolic", remote.clone(), format_size(*size)),
+            Action::Download { local, size, .. } => ("cargo-download-symbolic", local.to_string_lossy().into_owned(), format_size(*size)),
             Action::MkdirRemote(p) => ("folder-new-symbolic", p.clone(), i18n("New folder")),
             Action::MkdirLocal(p) => ("folder-new-symbolic", p.to_string_lossy().into_owned(), i18n("New folder")),
             Action::DeleteRemote { path, .. } => ("user-trash-symbolic", path.clone(), i18n("Delete")),

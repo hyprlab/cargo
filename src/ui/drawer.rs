@@ -80,6 +80,23 @@ impl Drawer {
         self.stack.set_visible_child_name(name);
     }
 
+    /// Narrow: the page switch shows icons in place of its labels.
+    pub fn set_compact(&self, compact: bool) {
+        let icons = [("transfers", "network-transmit-receive-symbolic"), ("console", "utilities-terminal-symbolic")];
+        for (name, icon) in icons {
+            if let Some(t) = self.toggle.toggle_by_name(name) {
+                if compact {
+                    t.set_tooltip(&if name == "transfers" { i18n("Transfers") } else { i18n("Console") });
+                    t.set_label(None);
+                    t.set_icon_name(Some(icon));
+                } else {
+                    t.set_icon_name(None);
+                    t.set_label(Some(&if name == "transfers" { i18n("Transfers") } else { i18n("Console") }));
+                }
+            }
+        }
+    }
+
     pub fn page(&self) -> String {
         self.stack
             .visible_child_name()

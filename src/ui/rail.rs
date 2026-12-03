@@ -139,7 +139,7 @@ impl Rail {
 
         // Quick Connect, then the sites under a rule, then Add Site.
         let list = rail_list();
-        let quick = rail_row(&icon_circle("network-server-symbolic", "rail-quick"), &i18n("Quick Connect"));
+        let quick = rail_row(&icon_circle("cargo-quick-connect-symbolic", "rail-quick"), &i18n("Quick Connect"));
         list.append(&quick);
         let mut rows: Vec<(gtk::ListBoxRow, RailEvent)> = vec![(quick, RailEvent::QuickConnect)];
         let mut first_site: Option<gtk::ListBoxRow> = None;
@@ -159,7 +159,7 @@ impl Rail {
             first_site.get_or_insert_with(|| row.clone());
             rows.push((row, RailEvent::Pick(s.id.clone())));
         }
-        let add = rail_row(&icon_circle("list-add-symbolic", "rail-add"), &i18n("Add Site"));
+        let add = rail_row(&icon_circle("cargo-site-add-symbolic", "rail-add"), &i18n("Add Site"));
         list.append(&add);
         rows.push((add.clone(), RailEvent::AddSite));
         let rule_before = first_site.unwrap_or(add);

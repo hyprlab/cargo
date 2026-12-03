@@ -27,10 +27,44 @@ pub fn capture(widget: &impl IsA<gtk::Widget>, path: &str) -> bool {
     texture.save_to_png(path).is_ok()
 }
 
+fn dump(w: &gtk::Widget, depth: usize) {
+    if depth > 9 {
+        return;
+    }
+    let b = w.compute_bounds(&w.root().map(|r| r.upcast::<gtk::Widget>()).unwrap_or_else(|| w.clone()));
+    eprintln!(
+        "{}{} {:?} vis={} {:?}",
+        "  ".repeat(depth),
+        w.type_().name(),
+        w.css_classes(),
+        w.is_visible(),
+        b.map(|b| (b.x() as i32, b.y() as i32, b.width() as i32, b.height() as i32))
+    );
+    let mut c = w.first_child();
+    while let Some(ch) = c {
+        dump(&ch, depth + 1);
+        c = ch.next_sibling();
+    }
+}
+
 pub fn arm(win: &Rc<Win>) {
     let Ok(path) = std::env::var("CARGO_FTP_SHOWCASE") else { return };
     if let Ok(page) = std::env::var("CARGO_FTP_DRAWER_SHOWCASE").or_else(|_| std::env::var("CARGO_FTP_SHOWCASE_DRAWER")) {
         win.set_drawer(Some(&page));
+    }
+    if let Some((w, h)) = std::env::var("CARGO_FTP_SHOWCASE_SIZE")
+        .ok()
+        .and_then(|v| v.split_once('x').map(|(a, b)| (a.parse().ok(), b.parse().ok())))
+        .and_then(|(a, b)| Some((a?, b?)))
+    {
+        win.window.unmaximize();
+        win.window.set_default_size(w, h);
+    }
+    if let Ok(action) = std::env::var("CARGO_FTP_SHOWCASE_ACTION") {
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+            gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None);
+        });
     }
     let settings = std::env::var("CARGO_FTP_SHOWCASE_SETTINGS").ok();
     let w = win.clone();
@@ -42,10 +76,13 @@ pub fn arm(win: &Rc<Win>) {
     let w = win.clone();
     let delay = std::env::var("CARGO_FTP_SHOWCASE_DELAY").ok().and_then(|d| d.parse().ok()).unwrap_or(3000);
     glib::timeout_add_local_once(std::time::Duration::from_millis(delay), move || {
+        if std::env::var_os("CARGO_FTP_SHOWCASE_TREE").is_some() {
+            dump(w.window.upcast_ref(), 0);
+        }
         let ok = if settings.is_some() {
-            crate::ui::prefs::window().map(|pw| pw.content().map(|c| capture(&c, &path)).unwrap_or(false)).unwrap_or(false)
+            crate::ui::prefs::window().map(|pw| capture(&pw, &path)).unwrap_or(false)
         } else {
-            w.window.content().map(|c| capture(&c, &path)).unwrap_or(false)
+            capture(&w.window, &path)
         };
         eprintln!("showcase: {}", if ok { "saved" } else { "failed" });
         if std::env::var_os("CARGO_FTP_SHOWCASE_STAY").is_none() {

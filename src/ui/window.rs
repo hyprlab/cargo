@@ -53,6 +53,7 @@ pub struct Win {
     drag: RefCell<Option<(Side, Vec<Entry>, String)>>,
     disconnect_btn: gtk::Button,
     sync_btn: gtk::Button,
+    transfer_btn: gtk::Button,
     narrow_toggle: adw::ToggleGroup,
     narrow: Cell<bool>,
     pub main_view: adw::ToolbarView,
@@ -123,12 +124,12 @@ impl Win {
         let disconnect_btn = crate::ui::icon_button("network-offline-symbolic", &i18n("Disconnect"));
         disconnect_btn.set_action_name(Some("win.disconnect"));
         disconnect_btn.set_visible(false);
-        let sync_btn = crate::ui::icon_button("emblem-synchronizing-symbolic", &i18n("Synchronize…"));
+        let sync_btn = crate::ui::icon_button("cargo-sync-symbolic", &i18n("Synchronize…"));
         sync_btn.set_action_name(Some("win.synchronize"));
         sync_btn.set_visible(false);
         header.pack_end(&disconnect_btn);
         header.pack_end(&sync_btn);
-        let upload_btn = crate::ui::icon_button("go-up-symbolic", &i18n("Upload or Download Selection"));
+        let upload_btn = crate::ui::icon_button("cargo-upload-symbolic", &i18n("Upload or Download Selection"));
         upload_btn.set_action_name(Some("win.transfer"));
         header.pack_start(&upload_btn);
         let new_folder_btn = crate::ui::icon_button("folder-new-symbolic", &i18n("New Folder"));
@@ -190,6 +191,7 @@ impl Win {
             drag: RefCell::new(None),
             disconnect_btn,
             sync_btn,
+            transfer_btn: upload_btn.clone(),
             narrow_toggle,
             narrow: Cell::new(false),
             main_view: main_view.clone(),
@@ -200,6 +202,8 @@ impl Win {
         *win.local.win.borrow_mut() = Rc::downgrade(&win);
         *win.remote.win.borrow_mut() = Rc::downgrade(&win);
         win.wire(&title_stack, &main_view);
+        win.active.set(Side::Local);
+        win.set_active_side(Side::Remote);
         actions::install(&win);
         win.rebuild_rail();
 
@@ -303,6 +307,7 @@ impl Win {
         narrow.connect_apply(move |_| {
             if let Some(me) = me.upgrade() {
                 me.narrow.set(true);
+                me.drawer.set_compact(true);
                 me.apply_narrow();
             }
         });
@@ -310,6 +315,7 @@ impl Win {
         narrow.connect_unapply(move |_| {
             if let Some(me) = me.upgrade() {
                 me.narrow.set(false);
+                me.drawer.set_compact(false);
                 me.local.root.set_visible(true);
                 me.remote.root.set_visible(true);
             }
@@ -645,6 +651,12 @@ impl Win {
             return;
         }
         self.active.set(side);
+        let (icon, tip) = match side {
+            Side::Local => ("cargo-upload-symbolic", i18n("Upload Selection")),
+            Side::Remote => ("cargo-download-symbolic", i18n("Download Selection")),
+        };
+        self.transfer_btn.set_icon_name(icon);
+        self.transfer_btn.set_tooltip_text(Some(&tip));
         for (pane, s) in [(&self.local, Side::Local), (&self.remote, Side::Remote)] {
             if s == side {
                 pane.root.add_css_class("active-pane");

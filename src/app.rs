@@ -18,11 +18,15 @@ pub fn run() -> glib::ExitCode {
         )
         .init();
     let events = Rc::new(RefCell::new(Some(crate::runtime::init())));
-    gtk::Window::set_default_icon_name(crate::APP_ID);
     let app = adw::Application::builder()
         .application_id(crate::APP_ID)
         .build();
+    gio::resources_register_include!("cargo.gresource").expect("the bundled resources load");
     app.connect_startup(|app| {
+        if let Some(display) = gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path("/co/hyprlab/Cargo/icons");
+        }
+        gtk::Window::set_default_icon_name(crate::APP_ID);
         let css = gtk::CssProvider::new();
         css.load_from_string(include_str!("styles.css"));
         if let Some(display) = gdk::Display::default() {

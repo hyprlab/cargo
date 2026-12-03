@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/co/hyprlab/Cargo/icons">
+    <file preprocess="xml-stripblanks">scalable/actions/cargo-upload-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/actions/cargo-download-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/actions/cargo-sync-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/actions/cargo-quick-connect-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/actions/cargo-site-add-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/apps/co.hyprlab.Cargo.svg</file>
+  </gresource>
+</gresources>
