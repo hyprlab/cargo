@@ -171,6 +171,7 @@ impl Pane {
             } else {
                 if sel.len() == 1 {
                     open.push(Item::new(i18n("Open"), "pane.open"));
+                    open.push(Item::new(i18n("Open in Files"), "pane.show-in-files"));
                 }
                 if connected {
                     open.push(Item::new(i18n("Upload"), "pane.transfer"));
@@ -402,18 +403,27 @@ impl Pane {
         }
     }
 
+    /// Open in GNOME Files: a selected folder opens itself, a selected file
+    /// opens the folder holding it with the file picked out, and with
+    /// nothing selected the folder the pane shows opens.
     pub fn show_in_files(&self) {
         let sel = self.selected();
-        let file = match sel.first() {
-            Some(e) => gio::File::for_path(self.path_of(&e.name)),
-            None => gio::File::for_path(self.cwd()),
+        let (file, reveal) = match sel.first() {
+            Some(e) if e.is_dir => (gio::File::for_path(self.path_of(&e.name)), false),
+            Some(e) => (gio::File::for_path(self.path_of(&e.name)), true),
+            None => (gio::File::for_path(self.shown_dir()), false),
         };
         let launcher = gtk::FileLauncher::new(Some(&file));
         let win = crate::ui::active_window();
-        if sel.is_empty() {
-            launcher.launch(win.as_ref(), gio::Cancellable::NONE, |_| {});
+        let report = |r: std::result::Result<(), glib::Error>| {
+            if let Err(e) = r {
+                tracing::warn!("open in Files: {e}");
+            }
+        };
+        if reveal {
+            launcher.open_containing_folder(win.as_ref(), gio::Cancellable::NONE, report);
         } else {
-            launcher.open_containing_folder(win.as_ref(), gio::Cancellable::NONE, |_| {});
+            launcher.launch(win.as_ref(), gio::Cancellable::NONE, report);
         }
     }
 
