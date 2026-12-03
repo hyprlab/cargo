@@ -29,6 +29,7 @@ tokio-util = { version = "0.7", features = ["io"] }
 quick-xml = "0.37"
 hmac = "0.12"
 sha2 = "0.10"
+md-5 = "0.10"
 hex = "0.4"
 percent-encoding = "2"
 url = "2"
