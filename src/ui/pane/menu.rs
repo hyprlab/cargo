@@ -87,6 +87,32 @@ pub fn install(pane: &Rc<Pane>) {
     });
     pane.view.add_controller(empty);
 
+    // A click in the blank space under the rows clears the selection, as
+    // in Files. Captured first, since the list itself only answers clicks
+    // on rows; a click on a row, a column heading or the scrollbar is left
+    // alone.
+    let blank = gtk::GestureClick::new();
+    blank.set_button(gdk::BUTTON_PRIMARY);
+    blank.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let me = Rc::downgrade(pane);
+    blank.connect_pressed(move |g, _, x, y| {
+        let Some(me) = me.upgrade() else { return };
+        let Some(hit) = me.view.pick(x, y, gtk::PickFlags::DEFAULT) else { return };
+        let mut w = Some(hit);
+        while let Some(widget) = w {
+            if widget == *me.view.upcast_ref::<gtk::Widget>() {
+                break;
+            }
+            if matches!(widget.css_name().as_str(), "row" | "header" | "scrollbar") {
+                return;
+            }
+            w = widget.parent();
+        }
+        let _ = g;
+        me.selection.unselect_all();
+    });
+    pane.view.add_controller(blank);
+
     let keys = gtk::EventControllerKey::new();
     let me = Rc::downgrade(pane);
     keys.connect_key_pressed(move |_, key, _, mods| {

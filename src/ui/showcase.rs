@@ -28,14 +28,15 @@ pub fn capture(widget: &impl IsA<gtk::Widget>, path: &str) -> bool {
 }
 
 fn dump(w: &gtk::Widget, depth: usize) {
-    if depth > 9 {
+    if depth > 14 {
         return;
     }
     let b = w.compute_bounds(&w.root().map(|r| r.upcast::<gtk::Widget>()).unwrap_or_else(|| w.clone()));
     eprintln!(
-        "{}{} {:?} vis={} {:?}",
+        "{}{} <{}> {:?} vis={} {:?}",
         "  ".repeat(depth),
         w.type_().name(),
+        w.css_name(),
         w.css_classes(),
         w.is_visible(),
         b.map(|b| (b.x() as i32, b.y() as i32, b.width() as i32, b.height() as i32))
