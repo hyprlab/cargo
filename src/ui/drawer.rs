@@ -22,6 +22,12 @@ pub struct Drawer {
     pub close: gtk::Button,
 }
 
+impl Default for Drawer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Drawer {
     pub fn new() -> Drawer {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);

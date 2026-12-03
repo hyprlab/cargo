@@ -140,10 +140,13 @@ pub async fn load_secret(site: &Site) -> Option<String> {
         return crate::secrets::transient(&site.id);
     }
     let id = site.id.clone();
-    tokio::task::spawn_blocking(move || crate::secrets::load(&id))
+    let saved = tokio::task::spawn_blocking(move || crate::secrets::load(&id))
         .await
         .ok()
-        .flatten()
+        .flatten();
+    // A password typed without "Remember" still serves the transfers'
+    // connections until the app quits.
+    saved.or_else(|| crate::secrets::transient(&site.id))
 }
 
 /// Connect, asking for the password when the site has none saved or the
@@ -170,6 +173,9 @@ pub async fn connect_with_password(
         }
         match remote::connect(spec, console.clone(), prompter.clone()).await {
             Ok(b) => {
+                if let Some(pw) = spec.secret.as_deref().filter(|p| !p.is_empty()) {
+                    crate::secrets::set_transient(&site.id, pw);
+                }
                 if remember && !site.transient {
                     let id = site.id.clone();
                     let pw = spec.secret.clone().unwrap_or_default();

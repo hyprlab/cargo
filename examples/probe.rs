@@ -73,7 +73,6 @@ async fn main() {
         path_style: query.contains_key("path"),
         timeout_secs: 20,
         verify_tls: std::env::var_os("CARGO_PROBE_NOVERIFY").is_none(),
-        ..ConnectSpec::default()
     };
     let prompter = Arc::new(FixedPrompter {
         trust: std::env::var_os("CARGO_PROBE_TRUST").is_some(),

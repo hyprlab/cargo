@@ -19,6 +19,12 @@ pub struct StatusBar {
     transfers_label: gtk::Label,
 }
 
+impl Default for StatusBar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl StatusBar {
     pub fn new() -> StatusBar {
         let root = gtk::Box::new(gtk::Orientation::Horizontal, 8);

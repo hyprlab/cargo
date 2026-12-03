@@ -22,7 +22,7 @@ fn add(win: &Rc<Win>, name: &str, f: impl Fn(&Rc<Win>) + 'static) -> gio::Simple
 }
 
 pub fn install(win: &Rc<Win>) {
-    add(win, "quick-connect", |w| crate::ui::quick_connect::open(w));
+    add(win, "quick-connect", crate::ui::quick_connect::open);
     add(win, "add-site", |w| w.add_site_dialog());
     add(win, "reconnect", |w| w.reconnect());
     add(win, "disconnect", |w| {
@@ -30,12 +30,12 @@ pub fn install(win: &Rc<Win>) {
             w.disconnect(&s.id);
         }
     });
-    add(win, "synchronize", |w| crate::ui::sync_dialog::open(w));
+    add(win, "synchronize", crate::ui::sync_dialog::open);
     add(win, "show-transfers", |w| w.toggle_drawer("transfers"));
     add(win, "show-console", |w| w.toggle_drawer("console"));
     add(win, "preferences", |w| crate::ui::prefs::open(w, None));
-    add(win, "about", |w| about(w));
-    add(win, "show-help-overlay", |w| shortcuts(w));
+    add(win, "about", about);
+    add(win, "show-help-overlay", shortcuts);
     add(win, "go-up", |w| w.active_pane().go_up());
     add(win, "back", |w| w.active_pane().go_back());
     add(win, "forward", |w| w.active_pane().go_forward());

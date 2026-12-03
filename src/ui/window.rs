@@ -269,7 +269,7 @@ impl Win {
         let sh = set_height.clone();
         self.window.connect_realize(move |_| {
             let sh = sh.clone();
-            glib::idle_add_local_once(move || sh());
+            glib::idle_add_local_once(sh);
         });
         let _ = window;
         let paned = self.drawer_paned.clone();

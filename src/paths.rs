@@ -16,7 +16,7 @@ pub fn data_dir() -> PathBuf {
 
 /// Files opened for editing: ~/.cache/cargo-ftp.
 pub fn cache_dir() -> PathBuf {
-    dirs::cache_dir().unwrap_or_else(|| std::env::temp_dir()).join(DIR)
+    dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join(DIR)
 }
 
 /// The user's home folder, where the left pane starts.
