@@ -84,7 +84,7 @@ fn identity(page: &gtk::Box) {
     icon.set_pixel_size(128);
     icon.set_halign(gtk::Align::Center);
     page.append(&icon);
-    let name = gtk::Label::new(Some("Cargo"));
+    let name = gtk::Label::new(Some(crate::APP_NAME));
     name.add_css_class("title-1");
     name.set_margin_top(12);
     page.append(&name);
@@ -165,7 +165,7 @@ fn credits_page() -> adw::NavigationPage {
 }
 
 pub fn open_window(parent: &gtk::Window) {
-    let title = i18n("About Cargo");
+    let title = format!("{} {}", i18n("About"), crate::APP_NAME);
     let win = adw::Window::builder()
         .transient_for(parent)
         .modal(false)

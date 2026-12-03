@@ -47,9 +47,9 @@
   </branding>
 
   <releases>
-    <release version="0.1.0" date="2026-12-03">
+    <release version="1.0.0~beta.1" date="2026-12-03" type="development">
       <description>
-        <p>The first release.</p>
+        <p>The first release, a beta of 1.0.0.</p>
       </description>
     </release>
   </releases>

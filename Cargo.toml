@@ -1,12 +1,18 @@
 [package]
 name = "cargo-ftp"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 edition = "2021"
 description = "A file transfer client for GNOME: FTP, FTPS, SFTP, WebDAV and S3"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/hyprlab/cargo"
 homepage = "https://cargo.hyprlab.co"
 default-run = "cargo-ftp"
+
+[features]
+# The beta channel: app ID co.hyprlab.Cargo.Beta and the name "Cargo (beta)",
+# so a beta installs beside the stable app. In Flatpak it keeps its files in
+# the stable app's folders, so the two share sites and settings (paths.rs).
+beta = []
 
 [[bin]]
 name = "cargo-ftp"

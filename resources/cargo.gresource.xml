@@ -11,5 +11,9 @@
     <file preprocess="xml-stripblanks">scalable/actions/puzzle-piece-symbolic.svg</file>
     <file preprocess="xml-stripblanks">scalable/apps/co.hyprlab.Cargo.svg</file>
     <file preprocess="xml-stripblanks">symbolic/apps/co.hyprlab.Cargo-symbolic.svg</file>
+    <!-- The beta's names for the same icons, so a beta run from the source
+         tree shows them too. -->
+    <file alias="scalable/apps/co.hyprlab.Cargo.Beta.svg" preprocess="xml-stripblanks">scalable/apps/co.hyprlab.Cargo.svg</file>
+    <file alias="symbolic/apps/co.hyprlab.Cargo.Beta-symbolic.svg" preprocess="xml-stripblanks">symbolic/apps/co.hyprlab.Cargo-symbolic.svg</file>
   </gresource>
 </gresources>

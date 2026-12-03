@@ -20,6 +20,9 @@ pub fn run() -> glib::ExitCode {
     let events = Rc::new(RefCell::new(Some(crate::runtime::init())));
     let app = adw::Application::builder()
         .application_id(crate::APP_ID)
+        // The bundled icons live under /co/hyprlab/Cargo on either channel;
+        // the beta's app ID would otherwise derive a base they are not under.
+        .resource_base_path("/co/hyprlab/Cargo")
         .build();
     gio::resources_register_include!("cargo.gresource").expect("the bundled resources load");
     app.connect_startup(|app| {

@@ -1,8 +1,11 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0-beta.1
 
-The first release.
+The first release, a beta of 1.0.0, for x86_64 and aarch64 as a Flatpak
+(the separate app co.hyprlab.Cargo.Beta, sharing the stable app's sites and
+settings), RPM and DEB packages (`cargo-ftp-beta`) and an AppImage, published
+at https://cargo.hyprlab.co.
 
 - Protocols: FTP with passive and active data connections, MLSD and `LIST`
   parsing (Unix and Windows formats); explicit and implicit FTPS with TLS
@@ -24,3 +27,10 @@ The first release.
 - Synchronize, remote editing with upload on save, permissions, trusted server
   keys and certificates, passwords in the keyring.
 - Settings laid out as Hylki's, with search.
+- SFTP: a key the server refuses can be appended to the account's
+  `~/.ssh/authorized_keys` with its password, as `ssh-copy-id` does.
+- Site circles drawn once into pixels with the initials centred on their
+  ink; an emoji from a picker built on demand (its memory released when it
+  closes) or a picture in their place.
+- An About window laid out as Hylki's, Quit in the main menu, context menus
+  that scroll only past the screen's height, and Open in Files.

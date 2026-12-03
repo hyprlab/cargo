@@ -71,7 +71,7 @@ impl Win {
     pub fn new(app: &adw::Application) -> Rc<Win> {
         let settings = crate::config::get();
         let window = adw::ApplicationWindow::new(app);
-        window.set_title(Some("Cargo"));
+        window.set_title(Some(crate::APP_NAME));
         window.set_default_size(settings.window_width, settings.window_height);
         window.set_size_request(360, 400);
         if settings.window_maximized {
@@ -110,7 +110,7 @@ impl Win {
         rail_view.add_css_class("rail-pane");
 
         // The main column.
-        let title = adw::WindowTitle::new("Cargo", &i18n("Not connected"));
+        let title = adw::WindowTitle::new(crate::APP_NAME, &i18n("Not connected"));
         let narrow_toggle = adw::ToggleGroup::new();
         for (name, label) in [("local", i18n("This Computer")), ("remote", i18n("Server"))] {
             let t = adw::Toggle::new();
@@ -690,7 +690,7 @@ impl Win {
                 self.sync_btn.set_visible(live);
             }
             None => {
-                self.title.set_title("Cargo");
+                self.title.set_title(crate::APP_NAME);
                 self.title.set_subtitle(&i18n("Not connected"));
                 self.disconnect_btn.set_visible(false);
                 self.sync_btn.set_visible(false);
@@ -870,7 +870,7 @@ fn main_menu() -> gio::Menu {
     let third = gio::Menu::new();
     third.append(Some(&i18n("Settings")), Some("win.preferences"));
     third.append(Some(&i18n("Keyboard Shortcuts")), Some("win.show-help-overlay"));
-    third.append(Some(&i18n("About Cargo")), Some("win.about"));
+    third.append(Some(&format!("{} {}", i18n("About"), crate::APP_NAME)), Some("win.about"));
     third.append(Some(&i18n("Quit")), Some("app.quit"));
     menu.append_section(None, &third);
     menu

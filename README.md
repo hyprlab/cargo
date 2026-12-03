@@ -33,8 +33,10 @@ More in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install
 
-Cargo is not packaged yet. [docs/BUILDING.md](docs/BUILDING.md) builds it from
-source, and [docs/INSTALLING.md](docs/INSTALLING.md) installs the result.
+Cargo 1.0 is in beta, for 64-bit Intel/AMD and ARM, as a Flatpak, RPM and DEB
+packages, and an AppImage, from [cargo.hyprlab.co](https://cargo.hyprlab.co).
+[docs/INSTALLING.md](docs/INSTALLING.md) has the commands, and
+[docs/BUILDING.md](docs/BUILDING.md) builds it from source.
 
 ## Documentation
 
