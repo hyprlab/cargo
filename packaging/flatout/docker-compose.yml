@@ -1,0 +1,32 @@
+# The Flatout instance that serves cargo.hyprlab.co: the Flatpak repository,
+# the dnf and apt repositories, the AppImages and the site. Kept here so the
+# server's copy has a reviewed source; the server runs it from its own
+# directory with an .env beside it (SECRET_KEY, the Turnstile keys), which is
+# never committed.
+#
+#   docker compose pull flatout && docker compose up -d flatout
+#
+# Host port 8108: the reverse proxy in front of the server forwards the site
+# to it. Other Flatout instances on the same server use the ports below it.
+name: flatout-cargo
+services:
+  flatout:
+    image: hyprlab/flatout:${IMAGE_TAG:-latest}
+    container_name: flatout-cargo
+    ports:
+      - "8108:8000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-}
+      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-0}
+      - TRUST_PROXY=${TRUST_PROXY:-0}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-2048}
+      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
+    volumes:
+      - flatout-data:/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  flatout-data:
