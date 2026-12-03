@@ -106,7 +106,13 @@ impl Site {
 
     /// Up to two letters for the rail's circle.
     pub fn initials(&self) -> String {
-        let name = self.display_name();
+        // A site named by its server alone: "files.example.org" reads as
+        // "FI", not the initials of its domain labels.
+        let name = if self.name.trim().is_empty() {
+            self.host.split('.').next().unwrap_or("").to_string()
+        } else {
+            self.display_name()
+        };
         let words: Vec<&str> = name
             .split(|c: char| !c.is_alphanumeric())
             .filter(|w| !w.is_empty())

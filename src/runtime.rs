@@ -18,6 +18,11 @@ pub enum UiEvent {
     Console(ConsoleLine),
     Transfer(crate::transfer::TransferEvent),
     Prompt(Prompt),
+    /// A browsing connection changed state.
+    Session {
+        site_id: String,
+        state: crate::session::SessionState,
+    },
     /// A file opened for editing was saved and has gone back to the server,
     /// or failed to.
     EditSynced {
@@ -41,6 +46,15 @@ pub enum Prompt {
         fingerprint: String,
         reason: String,
         reply: oneshot::Sender<bool>,
+    },
+    /// A site's password, with whether to save it to the keyring.
+    Password {
+        site_name: String,
+        address: String,
+        /// Why it is asked again: the server's refusal.
+        note: Option<String>,
+        can_remember: bool,
+        reply: oneshot::Sender<Option<(String, bool)>>,
     },
     Secret {
         host: String,
