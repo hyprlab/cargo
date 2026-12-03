@@ -93,9 +93,16 @@ impl Win {
                 win.on_rail(ev);
             }
         });
+        // The main menu heads the rail, as a sidebar's header carries it in
+        // GNOME's two-pane apps; the main header keeps the file actions.
+        let menu_button = gtk::MenuButton::new();
+        menu_button.set_icon_name("open-menu-symbolic");
+        menu_button.set_tooltip_text(Some(&i18n("Main Menu")));
+        menu_button.set_primary(true);
+        menu_button.set_menu_model(Some(&main_menu()));
         let rail_header = adw::HeaderBar::new();
         rail_header.set_show_end_title_buttons(false);
-        rail_header.set_show_title(false);
+        rail_header.set_title_widget(Some(&menu_button));
         rail_header.add_css_class("rail-header");
         let rail_view = adw::ToolbarView::new();
         rail_view.add_top_bar(&rail_header);
@@ -119,12 +126,6 @@ impl Win {
         let header = adw::HeaderBar::new();
         header.set_show_start_title_buttons(false);
         header.set_title_widget(Some(&title_stack));
-        let menu_button = gtk::MenuButton::new();
-        menu_button.set_icon_name("open-menu-symbolic");
-        menu_button.set_tooltip_text(Some(&i18n("Main Menu")));
-        menu_button.set_primary(true);
-        menu_button.set_menu_model(Some(&main_menu()));
-        header.pack_end(&menu_button);
         let disconnect_btn = crate::ui::icon_button("network-offline-symbolic", &i18n("Disconnect"));
         disconnect_btn.set_action_name(Some("win.disconnect"));
         disconnect_btn.set_visible(false);
