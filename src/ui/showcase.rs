@@ -122,6 +122,51 @@ pub fn arm(win: &Rc<Win>) {
         }
         return;
     }
+    // CARGO_FTP_SHOWCASE_MENU=<x>,<y>: open the local pane's menu for its
+    // first row there and capture the menu itself (its own surface).
+    if let Ok(at) = std::env::var("CARGO_FTP_SHOWCASE_MENU") {
+        let (x, y) = at
+            .split_once(',')
+            .and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)))
+            .unwrap_or((40.0, 40.0));
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+            w.local.focus_list();
+            w.local.selection.select_item(0, true);
+            crate::ui::menu::popup_at(&w.local.view, crate::ui::showcase::sample_menu(), x, y);
+        });
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(3000), move || {
+            let mut child = w.local.view.first_child();
+            while let Some(c) = child {
+                if c.is::<gtk::Popover>() {
+                    let path = std::env::var("CARGO_FTP_SHOWCASE").unwrap_or_default();
+                    eprintln!("showcase: menu {} height {}", if capture(&c, &path) { "saved" } else { "failed" }, c.height());
+                    if std::env::var_os("CARGO_FTP_SHOWCASE_MENU_CLICK").is_some() {
+                        let before = crate::config::get().show_hidden;
+                        let mut stack = vec![c.clone()];
+                        while let Some(x) = stack.pop() {
+                            if let Some(b) = x.downcast_ref::<gtk::Button>() {
+                                let label = b.child().and_then(|l| l.first_child()).and_downcast::<gtk::Label>();
+                                if label.is_some_and(|l| l.text() == crate::i18n::i18n("Show Hidden Files")) {
+                                    b.emit_clicked();
+                                }
+                            }
+                            let mut k = x.first_child();
+                            while let Some(kk) = k {
+                                stack.push(kk.clone());
+                                k = kk.next_sibling();
+                            }
+                        }
+                        eprintln!("showcase: show_hidden {before} -> {}", crate::config::get().show_hidden);
+                    }
+                }
+                child = c.next_sibling();
+            }
+            w.app.quit();
+        });
+        return;
+    }
     let settings = std::env::var("CARGO_FTP_SHOWCASE_SETTINGS").ok();
     let w = win.clone();
     if let Some(page) = settings.clone() {
@@ -158,4 +203,16 @@ pub fn arm(win: &Rc<Win>) {
             w.app.quit();
         }
     });
+}
+
+/// The local pane's menu for one file, as `pane/menu.rs` builds it.
+pub fn sample_menu() -> Vec<Vec<crate::ui::menu::Item>> {
+    use crate::i18n::i18n;
+    use crate::ui::menu::Item;
+    vec![
+        vec![Item::new(i18n("Open"), "pane.open"), Item::new(i18n("Upload"), "pane.transfer")],
+        vec![Item::new(i18n("Rename…"), "pane.rename"), Item::new(i18n("Move to Trash"), "pane.delete")],
+        vec![Item::new(i18n("Copy Path"), "pane.copy-path"), Item::new(i18n("Properties"), "pane.info")],
+        vec![Item::new(i18n("Show Hidden Files"), "win.show-hidden")],
+    ]
 }

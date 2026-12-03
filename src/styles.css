@@ -195,6 +195,20 @@ paned.panes > separator {
   padding: 0 8px;
 }
 
+/* Context menus built from plain widgets (ui/menu.rs), drawn as GTK's own. */
+popover.context-menu > contents {
+  padding: 6px;
+}
+popover.context-menu button.menu-item {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-weight: normal;
+}
+popover.context-menu separator.menu-separator {
+  margin: 6px 0;
+}
+
 /* The About window: the version under the name, and the coffee cup. */
 .about-version-chip {
   /* Named colors first, for older libadwaita; the variables after them win

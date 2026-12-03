@@ -158,65 +158,56 @@ impl Pane {
             .borrow()
             .upgrade()
             .is_some_and(|w| w.remote.is_connected());
-        let menu = gio::Menu::new();
+        use crate::ui::menu::Item;
+        let mut sections: Vec<Vec<Item>> = Vec::new();
         if on_rows && !sel.is_empty() {
-            let open = gio::Menu::new();
+            let mut open = Vec::new();
             let one_file = sel.len() == 1 && !sel[0].is_dir;
             if remote {
-                open.append(Some(&i18n("Download")), Some("pane.transfer"));
+                open.push(Item::new(i18n("Download"), "pane.transfer"));
                 if one_file {
-                    open.append(Some(&i18n("Open in Editor")), Some("pane.edit"));
+                    open.push(Item::new(i18n("Open in Editor"), "pane.edit"));
                 }
             } else {
                 if sel.len() == 1 {
-                    open.append(Some(&i18n("Open")), Some("pane.open"));
+                    open.push(Item::new(i18n("Open"), "pane.open"));
                 }
                 if connected {
-                    open.append(Some(&i18n("Upload")), Some("pane.transfer"));
+                    open.push(Item::new(i18n("Upload"), "pane.transfer"));
                 }
             }
-            menu.append_section(None, &open);
-            let change = gio::Menu::new();
+            sections.push(open);
+            let mut change = Vec::new();
             if sel.len() == 1 {
-                change.append(Some(&i18n("Rename…")), Some("pane.rename"));
+                change.push(Item::new(i18n("Rename…"), "pane.rename"));
             }
-            change.append(
-                Some(&if remote { i18n("Delete…") } else { i18n("Move to Trash") }),
-                Some("pane.delete"),
-            );
-            menu.append_section(None, &change);
-            let more = gio::Menu::new();
-            more.append(Some(&i18n("Copy Path")), Some("pane.copy-path"));
+            change.push(Item::new(
+                if remote { i18n("Delete…") } else { i18n("Move to Trash") },
+                "pane.delete",
+            ));
+            sections.push(change);
+            let mut more = vec![Item::new(i18n("Copy Path"), "pane.copy-path")];
             if sel.len() == 1 {
-                more.append(
-                    Some(&if remote { i18n("Info and Permissions") } else { i18n("Properties") }),
-                    Some("pane.info"),
-                );
+                more.push(Item::new(
+                    if remote { i18n("Info and Permissions") } else { i18n("Properties") },
+                    "pane.info",
+                ));
             }
-            menu.append_section(None, &more);
+            sections.push(more);
         } else {
-            let first = gio::Menu::new();
-            first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
-            first.append(Some(&i18n("New File…")), Some("pane.new-file"));
-            first.append(Some(&i18n("Reload")), Some("pane.reload"));
-            first.append(Some(&i18n("Select All")), Some("pane.select-all"));
-            menu.append_section(None, &first);
-            let second = gio::Menu::new();
-            second.append(Some(&i18n("Copy Path")), Some("pane.copy-path"));
-            second.append(Some(&i18n("Show Hidden Files")), Some("win.show-hidden"));
-            menu.append_section(None, &second);
+            sections.push(vec![
+                Item::new(i18n("New Folder…"), "pane.new-folder"),
+                Item::new(i18n("New File…"), "pane.new-file"),
+                Item::new(i18n("Reload"), "pane.reload"),
+                Item::new(i18n("Select All"), "pane.select-all"),
+            ]);
+            sections.push(vec![
+                Item::new(i18n("Copy Path"), "pane.copy-path"),
+                Item::new(i18n("Show Hidden Files"), "win.show-hidden"),
+            ]);
         }
-        let pop = gtk::PopoverMenu::from_model(Some(&menu));
-        pop.set_has_arrow(false);
-        pop.set_halign(gtk::Align::Start);
-        pop.set_parent(&self.view);
         let (x, y) = self.menu_at.get();
-        pop.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-        pop.connect_closed(|p| {
-            let p = p.clone();
-            glib::idle_add_local_once(move || p.unparent());
-        });
-        pop.popup();
+        crate::ui::menu::popup_at(&self.view, sections, x, y);
     }
 
     pub fn open_selected(self: &Rc<Self>) {

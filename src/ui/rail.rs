@@ -296,58 +296,52 @@ fn with_badge(child: &impl IsA<gtk::Widget>, n: u32) -> (gtk::Overlay, gtk::Labe
 
 /// The right-click (or hold) menu of a site, beside its circle.
 fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
-    let menu = gio::Menu::new();
-    let target = Some(s.id.to_variant());
-    let item = |label: &str, action: &str| {
-        let i = gio::MenuItem::new(Some(label), None);
-        i.set_action_and_target_value(Some(action), target.as_ref());
-        i
-    };
+    use crate::ui::menu::targeted;
     let connected = matches!(
         s.state,
         Some(SessionState::Connected | SessionState::Connecting | SessionState::Reconnecting)
     );
-    let first = gio::Menu::new();
-    if connected {
-        first.append_item(&item(&i18n("Disconnect"), "rail.disconnect"));
-        first.append_item(&item(&i18n("Show in Console"), "rail.console"));
-    } else {
-        first.append_item(&item(&i18n("Connect"), "rail.connect"));
-    }
-    if s.ssh {
-        first.append_item(&item(&i18n("Open in Terminal"), "rail.terminal"));
-    }
-    menu.append_section(None, &first);
-    let second = gio::Menu::new();
-    if s.transient {
-        second.append_item(&item(&i18n("Save as Site…"), "rail.save"));
-    } else {
-        second.append_item(&item(&i18n("Edit…"), "rail.edit"));
-        second.append_item(&item(&i18n("Duplicate"), "rail.duplicate"));
-        second.append_item(&item(&i18n("Move Up"), "rail.move-up"));
-        second.append_item(&item(&i18n("Move Down"), "rail.move-down"));
-    }
-    menu.append_section(None, &second);
-    if !s.transient {
-        let third = gio::Menu::new();
-        third.append_item(&item(&i18n("Remove…"), "rail.remove"));
-        menu.append_section(None, &third);
-    }
-    let pop = gtk::PopoverMenu::from_model(Some(&menu));
-    pop.set_has_arrow(true);
-    pop.set_position(gtk::PositionType::Right);
-    pop.set_parent(row);
+    let (id, ssh, transient) = (s.id.clone(), s.ssh, s.transient);
+    // Built when it opens, and gone when it closes: no menu waits on every
+    // circle of the rail.
+    let sections = move || {
+        let mut first = Vec::new();
+        if connected {
+            first.push(targeted(i18n("Disconnect"), "rail.disconnect", &id));
+            first.push(targeted(i18n("Show in Console"), "rail.console", &id));
+        } else {
+            first.push(targeted(i18n("Connect"), "rail.connect", &id));
+        }
+        if ssh {
+            first.push(targeted(i18n("Open in Terminal"), "rail.terminal", &id));
+        }
+        let mut second = Vec::new();
+        let mut third = Vec::new();
+        if transient {
+            second.push(targeted(i18n("Save as Site…"), "rail.save", &id));
+        } else {
+            second.push(targeted(i18n("Edit…"), "rail.edit", &id));
+            second.push(targeted(i18n("Duplicate"), "rail.duplicate", &id));
+            second.push(targeted(i18n("Move Up"), "rail.move-up", &id));
+            second.push(targeted(i18n("Move Down"), "rail.move-down", &id));
+            third.push(targeted(i18n("Remove…"), "rail.remove", &id));
+        }
+        vec![first, second, third]
+    };
     // Weak: the gesture holding this lives on the row, and a strong
     // reference back would keep every rebuilt row alive.
     let open = {
-        let pop = pop.downgrade();
         let row = row.downgrade();
         move || {
-            let (Some(pop), Some(row)) = (pop.upgrade(), row.upgrade()) else { return };
+            let Some(row) = row.upgrade() else { return };
+            let pop = crate::ui::menu::build(&row, sections());
+            pop.set_has_arrow(true);
+            pop.set_position(gtk::PositionType::Right);
             pop.set_pointing_to(item_rect(&row).as_ref());
             pop.popup();
         }
     };
+    let open = std::rc::Rc::new(open);
     let click = gtk::GestureClick::new();
     click.set_button(gdk::BUTTON_SECONDARY);
     let o = open.clone();
@@ -363,8 +357,6 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
         open();
     });
     row.add_controller(hold);
-    let p = pop.clone();
-    row.connect_destroy(move |_| p.unparent());
 }
 
 /// One item of the strip: its icon or circle centred, with the edge marker
