@@ -44,8 +44,7 @@ modules:
       - install -Dm755 target/release/cargo-ftp /app/bin/cargo-ftp
       - for po in po/*.po; do [ -e "$po" ] || continue; lang=$(basename "$po" .po); install -d /app/share/locale/$lang/LC_MESSAGES; msgfmt -o /app/share/locale/$lang/LC_MESSAGES/cargo-ftp.mo "$po"; done
       - install -d /app/share/applications && msgfmt --desktop --template=data/co.hyprlab.Cargo.desktop -d po -o /app/share/applications/co.hyprlab.Cargo.desktop
-      - install -Dm644 data/icons/hicolor/scalable/apps/co.hyprlab.Cargo.svg /app/share/icons/hicolor/scalable/apps/co.hyprlab.Cargo.svg
-      - install -Dm644 data/icons/hicolor/symbolic/apps/co.hyprlab.Cargo-symbolic.svg /app/share/icons/hicolor/symbolic/apps/co.hyprlab.Cargo-symbolic.svg
+      - (cd data/icons && find hicolor -type f) | while read -r icon; do install -Dm644 "data/icons/$icon" "/app/share/icons/$icon"; done
       - install -d /app/share/metainfo && msgfmt --xml --template=data/co.hyprlab.Cargo.metainfo.xml -d po -o /app/share/metainfo/co.hyprlab.Cargo.metainfo.xml
     sources:
       - type: dir

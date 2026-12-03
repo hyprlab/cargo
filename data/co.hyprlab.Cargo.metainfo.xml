@@ -42,8 +42,8 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <branding>
-    <color type="primary" scheme_preference="light">#99c1f1</color>
-    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+    <color type="primary" scheme_preference="light">#f9e2a1</color>
+    <color type="primary" scheme_preference="dark">#7a5b00</color>
   </branding>
 
   <releases>

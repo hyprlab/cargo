@@ -7,5 +7,6 @@
     <file preprocess="xml-stripblanks">scalable/actions/cargo-quick-connect-symbolic.svg</file>
     <file preprocess="xml-stripblanks">scalable/actions/cargo-site-add-symbolic.svg</file>
     <file preprocess="xml-stripblanks">scalable/apps/co.hyprlab.Cargo.svg</file>
+    <file preprocess="xml-stripblanks">symbolic/apps/co.hyprlab.Cargo-symbolic.svg</file>
   </gresource>
 </gresources>
