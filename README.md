@@ -1,10 +1,35 @@
-# Cargo
+<p align="center">
+  <img src="data/repo/icon.svg" width="120" alt="Cargo icon">
+</p>
 
-A file transfer client for the GNOME desktop, written in Rust with GTK 4 and
-libadwaita. This computer's files sit on the left, the server's on the right,
-and files move between them by dragging, double-clicking or a shortcut.
+<h1 align="center">Cargo</h1>
 
-Website: [cargo.hyprlab.co](https://cargo.hyprlab.co)
+<p align="center">
+  A GNOME-native file transfer client built with Rust and libadwaita.
+</p>
+
+<p align="center">
+  <a href="https://cargo.hyprlab.co">Website</a> ·
+  <a href="docs/FEATURES.md">Features</a> ·
+  <a href="docs/DOCUMENTATION.md">Documentation</a> ·
+  <a href="https://github.com/hyprlab/cargo/releases">Releases</a>
+  <br>
+  <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/repo/screenshot-dark.png">
+    <img src="data/repo/screenshot.png" width="900" alt="Cargo connected to a server: this computer's files on the left, the server's on the right">
+  </picture>
+</p>
+
+---
+
+Cargo is a file transfer client for the GNOME desktop, written in Rust with
+GTK 4 and libadwaita. This computer's files sit on the left, the server's on
+the right, and files move between them by dragging, double-clicking or a
+shortcut.
 
 It speaks FTP, FTPS, SFTP, WebDAV and Amazon S3 (with the S3-compatible
 services: Backblaze B2, Cloudflare R2, Wasabi, DigitalOcean Spaces and
@@ -30,6 +55,29 @@ self-hosted ones).
   changed one is shown before anything is sent. Passwords stay in the keyring.
 
 More in [docs/FEATURES.md](docs/FEATURES.md).
+
+## Screenshots
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/repo/screenshots/synchronize-dark.png">
+    <img src="data/repo/screenshots/synchronize.png" width="900" alt="Synchronize comparing a local folder with a server folder">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/repo/screenshots/site-editor-dark.png">
+    <img src="data/repo/screenshots/site-editor.png" width="900" alt="The site editor, with the site's circle at the top">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/repo/screenshots/settings-dark.png">
+    <img src="data/repo/screenshots/settings.png" width="720" alt="Settings, on the General page">
+  </picture>
+</p>
 
 ## Install
 
