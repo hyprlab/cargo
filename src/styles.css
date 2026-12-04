@@ -306,6 +306,14 @@ button.color-swatch {
   border-radius: 14px;
   margin: 2px;
 }
+/* Any other color: a color wheel until one is chosen. */
+button.swatch-custom {
+  background: conic-gradient(#e62d42, #c88800, #3a944a, #2190a4, #3584e4, #9141ac, #d56199, #e62d42);
+}
+.swatch-check {
+  color: white;
+  -gtk-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
 button.swatch-3584e4 { background: #3584e4; }
 button.swatch-2190a4 { background: #2190a4; }
 button.swatch-3a944a { background: #3a944a; }

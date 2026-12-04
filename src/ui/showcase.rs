@@ -66,11 +66,35 @@ pub fn arm(win: &Rc<Win>) {
         glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
             // "name:target" passes a string target.
             match action.split_once(':') {
+                // The rail's own actions live on the rail.
+                Some((name, target)) if name.starts_with("rail.") => {
+                    let _ = WidgetExt::activate_action(&w.rail.root, name, Some(&target.to_variant()));
+                }
                 Some((name, target)) => {
                     gtk::prelude::ActionGroupExt::activate_action(&w.window, name, Some(&target.to_variant()))
                 }
                 None => gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None),
             }
+        });
+    }
+    // CARGO_FTP_SHOWCASE_SCROLL=<0..1>: scroll every scrolled view, a
+    // dialog's included, that far down just before the capture.
+    if let Some(f) = std::env::var("CARGO_FTP_SHOWCASE_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
+        let w = win.clone();
+        let delay: u64 = std::env::var("CARGO_FTP_SHOWCASE_DELAY").ok().and_then(|d| d.parse().ok()).unwrap_or(3000);
+        glib::timeout_add_local_once(std::time::Duration::from_millis(delay.saturating_sub(400)), move || {
+            fn walk(w: &gtk::Widget, f: f64) {
+                if let Some(s) = w.downcast_ref::<gtk::ScrolledWindow>() {
+                    let a = s.vadjustment();
+                    a.set_value((a.upper() - a.page_size()) * f);
+                }
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    walk(&ch, f);
+                    c = ch.next_sibling();
+                }
+            }
+            walk(w.window.upcast_ref(), f);
         });
     }
     // CARGO_FTP_SHOWCASE_LEFT=<site id>: that site in the left pane.

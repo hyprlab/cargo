@@ -47,6 +47,9 @@ pub struct SiteForm {
     region: adw::EntryRow,
     path_style: adw::SwitchRow,
     color: RefCell<String>,
+    /// The palette's swatches, and the custom one after them.
+    swatches: RefCell<Vec<(&'static str, gtk::Button)>>,
+    custom: gtk::Button,
     emoji: RefCell<String>,
     emoji_row: adw::ActionRow,
     /// The site's own copy of its picture (see `disc::store_picture`).
@@ -191,7 +194,7 @@ impl SiteForm {
         look.set_title(&i18n("Rail"));
         let swatches = gtk::FlowBox::new();
         swatches.set_selection_mode(gtk::SelectionMode::None);
-        swatches.set_max_children_per_line(10);
+        swatches.set_max_children_per_line(11);
         swatches.set_min_children_per_line(5);
         swatches.set_halign(gtk::Align::Start);
         swatches.set_margin_top(6);
@@ -236,12 +239,21 @@ impl SiteForm {
         test.add(&test_row);
         page.add(&test);
 
+        // Any color beyond the palette, from GTK's color chooser.
+        let custom = gtk::Button::new();
+        custom.add_css_class("color-swatch");
+        custom.add_css_class("swatch-custom");
+        custom.set_size_request(28, 28);
+        custom.set_tooltip_text(Some(&i18n("Custom Color…")));
+
         let (site_emoji, site_picture) = (site.emoji.clone(), site.picture.clone());
         let form = Rc::new(SiteForm {
             page,
             key_path: RefCell::new(site.key_path.clone()),
             local_path: RefCell::new(site.local_path.clone()),
             color: RefCell::new(site.color.clone()),
+            swatches: RefCell::new(Vec::new()),
+            custom: custom.clone(),
             site: RefCell::new(site),
             name,
             protocol,
@@ -287,7 +299,25 @@ impl SiteForm {
                 }
             });
             swatches.append(&b);
+            form.swatches.borrow_mut().push((color, b));
         }
+        let f = Rc::downgrade(&form);
+        form.custom.connect_clicked(move |b| {
+            let Some(f) = f.upgrade() else { return };
+            let dialog = gtk::ColorDialog::new();
+            dialog.set_title(&i18n("Custom Color"));
+            dialog.set_with_alpha(false);
+            let initial = gtk::gdk::RGBA::parse(f.color.borrow().as_str()).ok();
+            let parent = b.root().and_downcast::<gtk::Window>();
+            let f = Rc::downgrade(&f);
+            dialog.choose_rgba(parent.as_ref(), initial.as_ref(), gio::Cancellable::NONE, move |r| {
+                let (Some(f), Ok(c)) = (f.upgrade(), r) else { return };
+                let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+                *f.color.borrow_mut() = format!("#{:02x}{:02x}{:02x}", byte(c.red()), byte(c.green()), byte(c.blue()));
+                f.changed();
+            });
+        });
+        swatches.append(&form.custom);
         form.wire(&key_btn, &local_btn, &local_clear);
         form.wire_face(&emoji_btn, &emoji_clear, &picture_btn, &picture_clear);
         form.protocol_changed(false);
@@ -518,7 +548,36 @@ impl SiteForm {
         self.changed();
     }
 
+    /// Mark the swatch of the site's color; a color off the palette fills
+    /// the custom swatch.
+    fn mark_swatch(&self) {
+        let color = self.color.borrow().to_lowercase();
+        let check = || {
+            let i = gtk::Image::from_icon_name("object-select-symbolic");
+            i.add_css_class("swatch-check");
+            i
+        };
+        let mut on_palette = false;
+        for (c, b) in self.swatches.borrow().iter() {
+            if *c == color {
+                on_palette = true;
+                b.set_child(Some(&check()));
+            } else {
+                b.set_child(gtk::Widget::NONE);
+            }
+        }
+        if on_palette {
+            self.custom.remove_css_class("chosen");
+            self.custom.set_child(gtk::Widget::NONE);
+        } else {
+            custom_swatch_css(&color);
+            self.custom.add_css_class("chosen");
+            self.custom.set_child(Some(&check()));
+        }
+    }
+
     fn changed(&self) {
+        self.mark_swatch();
         let site = self.collect().0;
         let face = crate::ui::disc::Face::of(&site);
         self.preview.set_child(Some(&crate::ui::disc::picture(&face, &site.color, 72, false)));
@@ -660,4 +719,21 @@ pub fn open_dialog(win: &Rc<Win>, site: Site, is_new: bool) {
     });
     dialog.set_default_widget(Some(&save));
     dialog.present(Some(&win.window));
+}
+
+/// The custom swatch's fill: one provider for the app, rewritten with the
+/// color of the site being edited.
+fn custom_swatch_css(color: &str) {
+    thread_local! {
+        static PROVIDER: gtk::CssProvider = {
+            let p = gtk::CssProvider::new();
+            if let Some(d) = gtk::gdk::Display::default() {
+                gtk::style_context_add_provider_for_display(&d, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+            }
+            p
+        };
+    }
+    // Only a parsed color goes into the style sheet.
+    let Ok(c) = gtk::gdk::RGBA::parse(color) else { return };
+    PROVIDER.with(|p| p.load_from_string(&format!("button.swatch-custom.chosen {{ background: {c}; }}")));
 }

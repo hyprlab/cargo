@@ -16,7 +16,8 @@
 
 ## The window
 
-- The site rail holds a circle per saved site in its own color, with its
+- The site rail holds a circle per saved site in its own color (GNOME's palette
+  or any other), with its
   initials, an emoji or a picture. One click connects, or shows the site when it is connected
   already. Right-click a circle to disconnect, edit, duplicate, reorder or
   remove it, open it on the left or right pane, show its lines in the

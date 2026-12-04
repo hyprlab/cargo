@@ -94,6 +94,24 @@ fn rgba(color: &str) -> gdk::RGBA {
     gdk::RGBA::parse(color).unwrap_or_else(|_| gdk::RGBA::parse(crate::sites::PALETTE[0]).expect("a valid color"))
 }
 
+/// The initials' color on a circle of `bg`: white, or near black on a
+/// light custom color where white would not read.
+fn ink_on(bg: &gdk::RGBA) -> gdk::RGBA {
+    let lin = |c: f32| {
+        let c = f64::from(c);
+        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    let luminance = 0.2126 * lin(bg.red()) + 0.7152 * lin(bg.green()) + 0.0722 * lin(bg.blue());
+    // Well past the point where black would win on contrast alone: GNOME
+    // sets white on its own palette (up to about 0.3), and only a truly
+    // light color takes dark initials.
+    if luminance > 0.4 {
+        gdk::RGBA::new(0.0, 0.0, 0.0, 0.8)
+    } else {
+        gdk::RGBA::WHITE
+    }
+}
+
 fn draw(face: &Face, color: &str, size: i32, scale: i32, ring: bool) -> gdk::Texture {
     let px = size * scale;
     let Ok(surface) = cairo::ImageSurface::create(cairo::Format::ARgb32, px, px) else {
@@ -130,7 +148,7 @@ fn draw(face: &Face, color: &str, size: i32, scale: i32, ring: bool) -> gdk::Tex
         }
         match face {
             Face::Initials(text) => {
-                let fg = if ring { bg } else { gdk::RGBA::WHITE };
+                let fg = if ring { bg } else { ink_on(&bg) };
                 glyph(&cr, text, f64::from(px) * 0.40, true, fg, px);
             }
             Face::Emoji(text) => glyph(&cr, text, f64::from(px) * 0.52, false, gdk::RGBA::WHITE, px),

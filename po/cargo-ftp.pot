@@ -967,6 +967,12 @@ msgstr ""
 msgid "Test Connection"
 msgstr ""
 
+msgid "Custom Color…"
+msgstr ""
+
+msgid "Custom Color"
+msgstr ""
+
 msgid "Choose a Key File"
 msgstr ""
 

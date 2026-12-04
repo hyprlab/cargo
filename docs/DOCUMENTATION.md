@@ -14,8 +14,9 @@ Click **+** in the rail (or press Ctrl+N). Pick the protocol, then fill in:
 - **Folders**: where the server pane opens, and where this computer's pane
   goes when the site connects. Both are optional.
 
-Under **Rail**, pick the circle's color, and an emoji or a picture to show in
-place of the initials. A picture is copied into Cargo's settings folder,
+Under **Rail**, pick the circle's color from GNOME's palette, or any color
+from the wheel at the end of the row, and an emoji or a picture to show in
+place of the initials. On a light color the initials turn dark. A picture is copied into Cargo's settings folder,
 cropped square, so moving or deleting the original changes nothing.
 
 **Test Connection** at the foot of the editor connects with what is filled in
