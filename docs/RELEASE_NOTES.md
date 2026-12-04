@@ -1,5 +1,23 @@
 # Release notes
 
+## What's new in 1.0.0-beta.2
+
+### New features:
+
+- Open a server on either pane and copy files between two servers
+- Switch the left pane between this computer and a server
+- A disconnect button on each pane
+- The status bar names where each pane's files are and counts them
+- A tint marks the pane in focus
+- Any color for a site's circle
+- A brighter connection dot
+- The beta has its own icon
+
+### Fixes:
+
+- a crash when choosing an emoji for a site's circle
+- a grey line along window and popover edges at a fractional scale
+
 ## What's new in 1.0.0-beta.1
 
 ### New features:

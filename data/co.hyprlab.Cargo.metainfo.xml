@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.0.0~beta.2" date="2026-12-04" type="development">
+      <description>
+        <p>A server on either pane, copying between two servers, any color for a site's circle, and fixes.</p>
+      </description>
+    </release>
     <release version="1.0.0~beta.1" date="2026-12-03" type="development">
       <description>
         <p>The first release, a beta of 1.0.0.</p>

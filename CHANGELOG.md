@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.0-beta.2
+
+- Two servers at once: a site's menu in the rail opens it on the left or the
+  right pane. Files copied between two servers pass through memory, read from
+  one and written to the other as they arrive, with the same conflict
+  questions as uploads (naming both servers) and a reconnect if either side
+  drops.
+- The left pane switches between this computer and its server from a button
+  in its header, and each pane showing a server has its own disconnect
+  button. Ctrl+D disconnects the server in the pane in focus.
+- The status bar names where each pane's files are (This Computer, or the
+  server's name and address) with its item count, each under its own pane.
+- The pane headers run as one bar; the pane in focus takes a faint accent
+  tint below its header. The lines under the headers, above the status bar
+  and between the panes use the shade Hylki's dividers use, in place of
+  shadows.
+- Site circles take any color from a color chooser beside the GNOME palette;
+  initials turn dark on a light color. The connected dot is a brighter green.
+- The beta installs its own icon, the striped crate, in every size.
+- Fixed: the emoji picker crashed on emoji with a skin tone slot, whose
+  sequences held a zero code point.
+- Fixed: at a fractional display scale a grey line showed along one edge of
+  windows and popovers. While a monitor has a fractional scale, those
+  backgrounds are 99.5% opaque so the compositor blends the edge, as Hylki
+  does.
+- The README shows the icon and screenshots.
+
 ## 1.0.0-beta.1
 
 The first release, a beta of 1.0.0, for x86_64 and aarch64 as a Flatpak
