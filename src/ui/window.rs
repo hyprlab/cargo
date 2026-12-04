@@ -175,7 +175,8 @@ impl Win {
         main_view.add_top_bar(&header);
         main_view.set_content(Some(&toasts));
         main_view.add_bottom_bar(&status.root);
-        main_view.set_bottom_bar_style(adw::ToolbarStyle::Raised);
+        // A line over the status bar rather than a shadow.
+        main_view.set_bottom_bar_style(adw::ToolbarStyle::RaisedBorder);
         main_view.set_reveal_bottom_bars(settings.show_status_bar);
         main_view.set_hexpand(true);
 
