@@ -75,10 +75,13 @@ for po in "$ROOT"/po/*.po; do
     msgfmt -o "$PREFIX/share/locale/$lang/LC_MESSAGES/$DOMAIN.mo" "$po"
 done
 
-# Every size the icon comes in, renamed for the beta.
-( cd "$ROOT/data/icons" && find hicolor -type f -name "$STABLE_ID*" ) | while read -r icon; do
-    dest="$(dirname "$icon")/$(basename "$icon" | sed "s/^$STABLE_ID/$APP_ID/")"
-    mkdir -p "$PREFIX/share/icons/$(dirname "$dest")"
-    cp "$ROOT/data/icons/$icon" "$PREFIX/share/icons/$dest"
-    chmod 644 "$PREFIX/share/icons/$dest"
+# Every size the icon comes in. The beta has an icon of its own, drawn for
+# it, under its own app ID; the names are matched whole, so the stable app
+# does not take the beta's icons along.
+( cd "$ROOT/data/icons" && find hicolor -type f \( -name "$APP_ID.png" -o -name "$APP_ID.svg" -o -name "$APP_ID-symbolic.svg" \) ) | while read -r icon; do
+    mkdir -p "$PREFIX/share/icons/$(dirname "$icon")"
+    cp "$ROOT/data/icons/$icon" "$PREFIX/share/icons/$icon"
+    chmod 644 "$PREFIX/share/icons/$icon"
 done
+test -f "$PREFIX/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
+    || { echo "install-data.sh: no icon for $APP_ID in data/icons" >&2; exit 1; }
