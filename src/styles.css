@@ -133,7 +133,6 @@ headerbar.main-header {
    paned.panes below), so the two headers read as one bar. */
 .pane-header {
   padding: 4px 6px;
-  border-bottom: 1px solid alpha(currentColor, 0.1);
   background-color: @window_bg_color;
   background-color: var(--window-bg-color);
 }
