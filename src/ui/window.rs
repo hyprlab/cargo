@@ -109,6 +109,8 @@ impl Win {
         menu_button.set_icon_name("open-menu-symbolic");
         menu_button.set_tooltip_text(Some(&i18n("Main Menu")));
         menu_button.set_primary(true);
+        menu_button.add_css_class("rail-menu");
+        menu_button.set_valign(gtk::Align::Center);
         menu_button.set_menu_model(Some(&main_menu()));
         let rail_header = adw::HeaderBar::new();
         rail_header.set_show_end_title_buttons(false);

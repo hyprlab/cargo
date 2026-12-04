@@ -16,6 +16,14 @@ headerbar.main-header {
   min-height: 54px;
 }
 
+/* The main menu's button over the rail: a square, as tall as it is wide,
+   centered over the circles. */
+menubutton.rail-menu > button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
 .account-rail-list {
   background-color: transparent;
 }
