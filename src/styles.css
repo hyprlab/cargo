@@ -89,8 +89,10 @@ menubutton.rail-menu > button {
   margin: 0 -2px -2px 0;
   border: 2px solid @sidebar_bg_color;
 }
+/* GNOME's palette green 3: the success color is a deep green in light
+   mode, too dark on a small dot. */
 .rail-dot.connected {
-  background-color: @success_color;
+  background-color: #33d17a;
 }
 .rail-dot.connecting {
   background-color: @warning_color;
