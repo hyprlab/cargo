@@ -692,7 +692,7 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
-msgid "About Cargo"
+msgid "About"
 msgstr ""
 
 msgid "What's new in {version}"
@@ -1021,116 +1021,13 @@ msgstr ""
 msgid "No Results"
 msgstr ""
 
-msgid "New Folder…"
-msgstr ""
-
-msgid "New File…"
-msgstr ""
-
-msgid "Filter…"
-msgstr ""
-
-msgid "Show Hidden Files"
-msgstr ""
-
-msgid "Synchronize…"
-msgstr ""
-
-msgid "Open in Files"
-msgstr ""
-
-msgid "Download"
-msgstr ""
-
-msgid "Open in Editor"
-msgstr ""
-
-msgid "Open"
-msgstr ""
-
-msgid "Upload"
-msgstr ""
-
-msgid "Rename…"
-msgstr ""
-
-msgid "Delete…"
-msgstr ""
-
-msgid "Move to Trash"
-msgstr ""
-
-msgid "Copy Path"
-msgstr ""
-
-msgid "Info and Permissions"
-msgstr ""
-
-msgid "Properties"
-msgstr ""
-
-msgid "Reload"
-msgstr ""
-
-msgid "Select All"
-msgstr ""
-
-msgid "New Folder"
-msgstr ""
-
-msgid "Create"
-msgstr ""
-
-msgid "Could not create the folder: {reason}"
-msgstr ""
-
-msgid "New File"
-msgstr ""
-
-msgid "Could not create the file: {reason}"
-msgstr ""
-
-msgid "Rename"
-msgstr ""
-
-msgid "Could not rename “{name}”: {reason}"
-msgstr ""
-
-msgid "Delete “{name}”?"
-msgstr ""
-
-msgid "Delete {n} Item?"
-msgid_plural "Delete {n} Items?"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Folders are deleted with everything in them. This cannot be undone."
-msgstr ""
-
-msgid "Deleted files cannot be recovered."
-msgstr ""
-
-msgid "Delete"
-msgstr ""
-
-msgid "Deleting {n} item"
-msgid_plural "Deleting {n} items"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Could not delete: {reason}"
-msgstr ""
-
-msgid "Could not move to the Trash: {reason}"
-msgstr ""
-
-msgid "Could not change the permissions: {reason}"
-msgstr ""
-
 msgid "Back"
 msgstr ""
 
 msgid "Forward"
+msgstr ""
+
+msgid "Reload"
 msgstr ""
 
 msgid "Folder Menu"
@@ -1178,6 +1075,12 @@ msgstr ""
 msgid "Double-Click a File"
 msgstr ""
 
+msgid "Download"
+msgstr ""
+
+msgid "Open in Editor"
+msgstr ""
+
 msgid "Do Nothing"
 msgstr ""
 
@@ -1218,6 +1121,9 @@ msgid "Green while connected, amber while connecting, red after a failure."
 msgstr ""
 
 msgid "Lists"
+msgstr ""
+
+msgid "Show Hidden Files"
 msgstr ""
 
 msgid "Folders Before Files"
@@ -1490,6 +1396,24 @@ msgstr ""
 msgid "Remove…"
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "Rename…"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+msgid "Copy Path"
+msgstr ""
+
+msgid "Properties"
+msgstr ""
+
 msgid "Show Transfers"
 msgstr ""
 
@@ -1563,6 +1487,9 @@ msgstr[1] ""
 msgid "New folder"
 msgstr ""
 
+msgid "Delete"
+msgstr ""
+
 msgid "And {n} more"
 msgid_plural "And {n} more"
 msgstr[0] ""
@@ -1575,6 +1502,15 @@ msgid "Files"
 msgstr ""
 
 msgid "Upload or Download Selection"
+msgstr ""
+
+msgid "New Folder"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Info and Permissions"
 msgstr ""
 
 msgid "Navigation"
@@ -1613,6 +1549,9 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
+msgid "Synchronize…"
+msgstr ""
+
 msgid "Stop Transfers and Quit?"
 msgstr ""
 
@@ -1641,16 +1580,16 @@ msgstr ""
 msgid "Download Selection"
 msgstr ""
 
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Connecting to {site}"
 msgstr ""
 
 msgid "Reconnecting to {site}"
 msgstr ""
-
-msgid "{n} selected"
-msgid_plural "{n} selected"
-msgstr[0] ""
-msgstr[1] ""
 
 msgid "{name}: {reason}"
 msgstr ""
@@ -1674,6 +1613,67 @@ msgid "Yesterday"
 msgstr ""
 
 msgid "Folder"
+msgstr ""
+
+msgid "New Folder…"
+msgstr ""
+
+msgid "New File…"
+msgstr ""
+
+msgid "Filter…"
+msgstr ""
+
+msgid "Open in Files"
+msgstr ""
+
+msgid "Delete…"
+msgstr ""
+
+msgid "Select All"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Could not create the folder: {reason}"
+msgstr ""
+
+msgid "New File"
+msgstr ""
+
+msgid "Could not create the file: {reason}"
+msgstr ""
+
+msgid "Could not rename “{name}”: {reason}"
+msgstr ""
+
+msgid "Delete “{name}”?"
+msgstr ""
+
+msgid "Delete {n} Item?"
+msgid_plural "Delete {n} Items?"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Folders are deleted with everything in them. This cannot be undone."
+msgstr ""
+
+msgid "Deleted files cannot be recovered."
+msgstr ""
+
+msgid "Deleting {n} item"
+msgid_plural "Deleting {n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Could not delete: {reason}"
+msgstr ""
+
+msgid "Could not move to the Trash: {reason}"
+msgstr ""
+
+msgid "Could not change the permissions: {reason}"
 msgstr ""
 
 msgid "Cargo"
