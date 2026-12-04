@@ -55,9 +55,10 @@ const GROUPS: [(u32, &str, &str); 9] = [
 ];
 
 /// GTK's emoji list, `a(aussasasu)`: code points, name, translated name,
-/// keywords, translated keywords, group. A light skin tone (U+1F3FB) in the
-/// code points marks where a tone may go; with none chosen it is left out,
-/// as GTK's chooser does.
+/// keywords, translated keywords, group. A light skin tone (U+1F3FB), or a
+/// zero in newer lists, marks where a tone may go; with none chosen it is
+/// left out, as GTK's chooser does. A zero kept would be a NUL inside the
+/// text, which GTK refuses (and the app aborted on).
 fn load() -> Vec<Emoji> {
     let Ok(bytes) = gio::resources_lookup_data("/org/gtk/libgtk/emoji/en.data", gio::ResourceLookupFlags::NONE)
     else {
@@ -77,9 +78,12 @@ fn load() -> Vec<Emoji> {
         }
         let text: String = codes
             .iter()
-            .filter(|c| **c != 0x1F3FB)
+            .filter(|c| **c != 0x1F3FB && **c != 0)
             .filter_map(|c| char::from_u32(*c))
             .collect();
+        if text.is_empty() || text.contains('\0') {
+            continue;
+        }
         let words = format!("{name} {local} {} {}", keys.join(" "), local_keys.join(" ")).to_lowercase();
         out.push(Emoji { text, words, group });
     }
@@ -292,6 +296,24 @@ fn clear_pango_cache() {
         let ptr: *mut gtk::pango::ffi::PangoFontMap = map.to_glib_none().0;
         if glib::gobject_ffi::g_type_check_instance_is_a(ptr as *mut _, get_type()) != 0 {
             clear(ptr);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every emoji's text can go to GTK: no NUL inside, none empty.
+    #[test]
+    fn texts_are_whole() {
+        if gtk::init().is_err() {
+            return; // No display: GTK's resources are not there to read.
+        }
+        let all = load();
+        assert!(!all.is_empty(), "the emoji list loads");
+        for e in &all {
+            assert!(!e.text.is_empty() && !e.text.contains('\0'), "{:?}", e.words);
         }
     }
 }
