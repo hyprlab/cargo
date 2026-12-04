@@ -36,6 +36,7 @@ pub fn run() -> glib::ExitCode {
             gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
         }
         crate::ui::prefs::apply_color_scheme_now();
+        crate::ui::fractional_edges::install();
         let quit = gio::SimpleAction::new("quit", None);
         let a = app.clone();
         // Closing the windows, not quitting outright: the main window asks

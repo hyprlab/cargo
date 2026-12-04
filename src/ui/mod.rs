@@ -8,6 +8,7 @@ pub mod edit;
 pub mod editor;
 pub mod menu;
 pub mod emoji;
+pub mod fractional_edges;
 pub mod pane;
 pub mod prefs;
 pub mod prompts;
