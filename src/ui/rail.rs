@@ -44,6 +44,10 @@ pub enum RailEvent {
     ShowConsole(String),
     /// An SSH session to the site in the desktop's terminal.
     Terminal(String),
+    /// Show the site in the left pane, in place of this computer.
+    OpenLeft(String),
+    /// Show the site in the right pane.
+    OpenRight(String),
 }
 
 /// One site, as the rail draws it.
@@ -65,8 +69,8 @@ pub struct RailSite {
 #[derive(Clone, Debug, Default)]
 pub struct RailModel {
     pub sites: Vec<RailSite>,
-    /// The site in the server pane.
-    pub picked: Option<String>,
+    /// The sites on screen, in either pane.
+    pub picked: Vec<String>,
     pub transfers_running: u32,
     /// "transfers" or "console" while the drawer shows it.
     pub drawer: Option<String>,
@@ -95,7 +99,7 @@ impl Rail {
 
     fn install_actions(&self) {
         let group = gio::SimpleActionGroup::new();
-        let names: [(&str, fn(String) -> RailEvent); 10] = [
+        let names: [(&str, fn(String) -> RailEvent); 12] = [
             ("connect", RailEvent::Connect),
             ("disconnect", RailEvent::Disconnect),
             ("edit", RailEvent::Edit),
@@ -106,6 +110,8 @@ impl Rail {
             ("save", RailEvent::Save),
             ("console", RailEvent::ShowConsole),
             ("terminal", RailEvent::Terminal),
+            ("open-left", RailEvent::OpenLeft),
+            ("open-right", RailEvent::OpenRight),
         ];
         for (name, make) in names {
             let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
@@ -140,7 +146,7 @@ impl Rail {
                 format!("{}\n{}", s.name, s.address)
             };
             let row = rail_row(&circle, &tip);
-            if model.picked.as_deref() == Some(s.id.as_str()) {
+            if model.picked.contains(&s.id) {
                 mark_picked(&row);
             }
             attach_menu(&row, s);
@@ -315,6 +321,11 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
         if ssh {
             first.push(targeted(i18n("Open in Terminal"), "rail.terminal", &id));
         }
+        // Two servers side by side, to copy from one to the other.
+        let sides = vec![
+            targeted(i18n("Open on Left"), "rail.open-left", &id),
+            targeted(i18n("Open on Right"), "rail.open-right", &id),
+        ];
         let mut second = Vec::new();
         let mut third = Vec::new();
         if transient {
@@ -326,7 +337,7 @@ fn attach_menu(row: &gtk::ListBoxRow, s: &RailSite) {
             second.push(targeted(i18n("Move Down"), "rail.move-down", &id));
             third.push(targeted(i18n("Remove…"), "rail.remove", &id));
         }
-        vec![first, second, third]
+        vec![first, sides, second, third]
     };
     // Weak: the gesture holding this lives on the row, and a strong
     // reference back would keep every rebuilt row alive.

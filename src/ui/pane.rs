@@ -1,7 +1,8 @@
 //! A file pane: a folder's contents in a sortable list, with its path bar,
-//! history and filter. The left pane shows this computer, the right one
-//! the site picked in the rail; both are the same widget over a different
-//! [`Source`].
+//! history and filter. The left pane shows this computer, or a server
+//! opened on the left to copy between two servers; the right one shows the
+//! site picked in the rail. Both are the same widget over a [`Source`], and
+//! what a pane does follows what it shows, not where it sits.
 
 mod menu;
 mod pathbar;
@@ -22,10 +23,20 @@ use crate::ui::window::Win;
 
 pub use view::{folders_first_changed, Row};
 
+/// Where a pane sits: `Local` is the left one, `Remote` the right one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
     Local,
     Remote,
+}
+
+impl Side {
+    pub fn other(self) -> Side {
+        match self {
+            Side::Local => Side::Remote,
+            Side::Remote => Side::Local,
+        }
+    }
 }
 
 /// What a pane lists.
@@ -248,6 +259,27 @@ impl Pane {
         !matches!(*self.source.borrow(), Source::None)
     }
 
+    /// Whether the pane shows this computer's files.
+    pub fn is_local(&self) -> bool {
+        matches!(*self.source.borrow(), Source::Local)
+    }
+
+    /// The site the pane shows, once connected.
+    pub fn site_id(&self) -> Option<String> {
+        match &*self.source.borrow() {
+            Source::Remote { site_id, .. } => Some(site_id.clone()),
+            _ => None,
+        }
+    }
+
+    /// Fit the path bar and its menu to what the pane shows now.
+    fn follow_source(&self) {
+        let local = self.is_local();
+        self.pathbar.set_local(local);
+        self.pathbar.computer.set_visible(self.side == Side::Local && !local);
+        self.pathbar.menu.set_menu_model(Some(&menu::folder_menu(local)));
+    }
+
     pub fn session(&self) -> Option<Session> {
         match &*self.source.borrow() {
             Source::Remote { session, .. } => Some(session.clone()),
@@ -258,6 +290,7 @@ impl Pane {
     /// Point the pane at a source and a folder; history starts afresh.
     pub fn set_source(self: &Rc<Self>, source: Source, path: &str) {
         *self.source.borrow_mut() = source;
+        self.follow_source();
         self.back.borrow_mut().clear();
         self.fwd.borrow_mut().clear();
         self.cwd.borrow_mut().clear();
@@ -281,6 +314,7 @@ impl Pane {
         self.fwd.borrow_mut().clear();
         self.pathbar.set_path(None);
         self.pathbar.set_enabled(false);
+        self.follow_source();
     }
 
     pub fn show_disconnected(&self) {
@@ -334,15 +368,30 @@ impl Pane {
         let retry = gtk::Button::with_label(&i18n("Try Again"));
         retry.add_css_class("pill");
         retry.set_halign(gtk::Align::Center);
-        retry.set_action_name(Some("win.reconnect"));
-        self.status_page.set_child(Some(&retry));
+        let side = if self.side == Side::Local { "local" } else { "remote" };
+        retry.set_action_name(Some("win.reconnect-side"));
+        retry.set_action_target_value(Some(&side.to_variant()));
+        if self.side == Side::Local {
+            // The left pane can always go back to this computer instead.
+            let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            buttons.set_halign(gtk::Align::Center);
+            retry.add_css_class("suggested-action");
+            let home = gtk::Button::with_label(&i18n("Show This Computer"));
+            home.add_css_class("pill");
+            home.set_action_name(Some("win.show-local"));
+            buttons.append(&retry);
+            buttons.append(&home);
+            self.status_page.set_child(Some(&buttons));
+        } else {
+            self.status_page.set_child(Some(&retry));
+        }
         self.stack.set_visible_child_name("status");
         self.loading.set_reveal_child(false);
     }
 
     /// Open a folder, remembering where we were.
     pub fn go(self: &Rc<Self>, path: &str) {
-        let target = if self.side == Side::Local {
+        let target = if self.is_local() {
             path.to_string()
         } else {
             path::normalize(path)
@@ -431,7 +480,7 @@ impl Pane {
                     *me.error.borrow_mut() = None;
                     *me.shown_dir.borrow_mut() = path.clone();
                     me.fill(entries, &keep);
-                    if me.side == Side::Local {
+                    if me.is_local() {
                         crate::config::update(|s| s.last_local_path = path.clone());
                     }
                     if let Some(win) = me.win.borrow().upgrade() {
@@ -546,7 +595,7 @@ impl Pane {
 
     pub fn path_of(&self, name: &str) -> String {
         let cwd = self.shown_dir();
-        if self.side == Side::Local {
+        if self.is_local() {
             std::path::Path::new(&cwd).join(name).to_string_lossy().into_owned()
         } else {
             path::join(&cwd, name)

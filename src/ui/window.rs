@@ -3,8 +3,10 @@
 //! bar at the foot.
 
 mod actions;
+mod connect;
 mod files;
 mod sites;
+mod status;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -50,7 +52,12 @@ pub struct Win {
     toasts: adw::ToastOverlay,
     pub sites: RefCell<Vec<Site>>,
     pub conns: RefCell<HashMap<String, Conn>>,
+    /// The site in the right pane.
     current: RefCell<Option<String>>,
+    /// The site in the left pane; None while it shows this computer.
+    left_site: RefCell<Option<String>>,
+    /// This computer's folder, kept while the left pane shows a server.
+    local_cwd: RefCell<String>,
     active: Cell<Side>,
     busy: RefCell<Option<String>>,
     error: RefCell<Option<String>>,
@@ -61,8 +68,9 @@ pub struct Win {
     narrow_toggle: adw::ToggleGroup,
     narrow: Cell<bool>,
     pub main_view: adw::ToolbarView,
-    /// Which way each job goes, to reload the side it lands on.
-    job_dirs: RefCell<HashMap<u64, Direction>>,
+    /// Which way each job goes and the site it works on, to reload the
+    /// panes it lands in.
+    job_dirs: RefCell<HashMap<u64, (Direction, String)>>,
     /// Called when the sites change, so an open Settings window follows.
     pub on_sites_changed: RefCell<Vec<Rc<dyn Fn()>>>,
 }
@@ -192,6 +200,8 @@ impl Win {
             sites: RefCell::new(crate::sites::load()),
             conns: RefCell::new(HashMap::new()),
             current: RefCell::new(None),
+            left_site: RefCell::new(None),
+            local_cwd: RefCell::new(String::new()),
             active: Cell::new(Side::Remote),
             busy: RefCell::new(None),
             error: RefCell::new(None),
@@ -398,18 +408,24 @@ impl Win {
             UiEvent::Console(line) => self.drawer.console.push(line),
             UiEvent::Transfer(t) => {
                 match &t {
-                    transfer::TransferEvent::Added { id, direction, .. } => {
-                        self.job_dirs.borrow_mut().insert(*id, *direction);
+                    transfer::TransferEvent::Added { id, direction, site_id, .. } => {
+                        self.job_dirs.borrow_mut().insert(*id, (*direction, site_id.clone()));
                     }
                     transfer::TransferEvent::Finished { id, outcome } => {
                         if matches!(outcome, Outcome::Done | Outcome::Partial(_)) {
-                            let dir = self.job_dirs.borrow().get(id).copied();
-                            match dir {
-                                Some(Direction::Upload) => self.remote.reload(),
-                                Some(Direction::Download) => self.local.reload(),
-                                _ => {
-                                    self.remote.reload();
-                                    self.local.reload();
+                            let job = self.job_dirs.borrow().get(id).cloned();
+                            if let Some((dir, site_id)) = job {
+                                // The panes the files landed in.
+                                for pane in [&self.local, &self.remote] {
+                                    let on_site = pane.site_id().as_deref() == Some(site_id.as_str());
+                                    let hit = match dir {
+                                        Direction::Upload | Direction::Relay => on_site,
+                                        Direction::Download => pane.is_local(),
+                                        Direction::Sync => on_site || pane.is_local(),
+                                    };
+                                    if hit {
+                                        pane.reload();
+                                    }
                                 }
                             }
                         }
@@ -462,7 +478,7 @@ impl Win {
                     ssh: s.protocol == crate::remote::Protocol::Sftp,
                 })
                 .collect(),
-            picked: self.current.borrow().clone(),
+            picked: [Side::Local, Side::Remote].into_iter().filter_map(|s| self.site_on(s)).collect(),
             transfers_running: self.drawer.transfers.active(),
             drawer: self.drawer.root.is_visible().then(|| self.drawer.page()),
             status_dots: settings.rail_status_dots,
@@ -488,6 +504,8 @@ impl Win {
             RailEvent::Remove(id) => self.remove_site_confirm(&id),
             RailEvent::Save(id) => self.save_transient(&id),
             RailEvent::Terminal(id) => self.open_terminal(&id),
+            RailEvent::OpenLeft(id) => self.open_site(&id, Side::Local),
+            RailEvent::OpenRight(id) => self.open_site(&id, Side::Remote),
             RailEvent::ShowConsole(id) => {
                 let conn = self
                     .conns
@@ -529,189 +547,11 @@ impl Win {
         self.rebuild_rail();
     }
 
-    pub fn current_site(&self) -> Option<Site> {
-        let id = self.current.borrow().clone()?;
-        self.sites.borrow().iter().find(|s| s.id == id).cloned()
-    }
-
-    pub fn site(&self, id: &str) -> Option<Site> {
-        self.sites.borrow().iter().find(|s| s.id == id).cloned()
-    }
-
-    /// Show a site in the server pane, connecting first if need be.
-    pub fn pick_site(self: &Rc<Self>, id: &str) {
-        let Some(site) = self.site(id) else { return };
-        // Leaving a site: remember its folder.
-        if let Some(prev) = self.current.borrow().clone() {
-            if prev != id {
-                let cwd = self.remote.cwd();
-                if let Some(c) = self.conns.borrow_mut().get_mut(&prev) {
-                    if !cwd.is_empty() {
-                        c.cwd = Some(cwd);
-                    }
-                }
-            }
-        }
-        *self.current.borrow_mut() = Some(id.to_string());
-        if self.narrow.get() {
-            self.narrow_toggle.set_active_name(Some("remote"));
-        }
-        let existing = self
-            .conns
-            .borrow()
-            .get(id)
-            .map(|c| (c.state, c.session.clone(), c.cwd.clone(), c.error.clone()));
-        match existing {
-            Some((_, Some(session), cwd, _)) => {
-                let path = cwd.unwrap_or_else(|| start_path(&site, &session));
-                self.remote.set_source(
-                    Source::Remote { site_id: site.id.clone(), session },
-                    &path,
-                );
-            }
-            Some((SessionState::Connecting, None, _, _)) => {
-                self.remote.show_connecting(&site.display_name());
-            }
-            _ => self.connect(site),
-        }
-        self.after_pick();
-    }
-
-    fn after_pick(&self) {
-        self.update_title();
-        self.rebuild_rail();
-        self.update_status();
-        if let Some(id) = self.current.borrow().clone() {
-            if self.site(&id).is_some_and(|s| !s.transient) {
-                crate::config::update(|s| s.last_site = id.clone());
-            }
-        }
-    }
-
-    fn connect(self: &Rc<Self>, site: Site) {
-        static ATTEMPTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-        let attempt = ATTEMPTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let id = site.id.clone();
-        self.conns.borrow_mut().insert(
-            id.clone(),
-            Conn { attempt, state: SessionState::Connecting, session: None, cwd: None, error: None },
-        );
-        self.remote.show_connecting(&site.display_name());
-        let me = self.clone();
-        glib::spawn_future_local(async move {
-            let s = site.clone();
-            let result = crate::runtime::run(Session::open(s, crate::runtime::UiPrompter::shared())).await;
-            // Disconnected while connecting, maybe connected again since:
-            // what came back belongs to no attempt still wanted.
-            if me.conns.borrow().get(&id).map(|c| c.attempt) != Some(attempt) {
-                return;
-            }
-            let showing = me.current.borrow().as_deref() == Some(id.as_str());
-            match result {
-                Ok(session) => {
-                    if let Some(c) = me.conns.borrow_mut().get_mut(&id) {
-                        c.state = SessionState::Connected;
-                        c.session = Some(session.clone());
-                        c.error = None;
-                    }
-                    if showing {
-                        let path = start_path(&site, &session);
-                        me.remote.set_source(Source::Remote { site_id: id.clone(), session }, &path);
-                        if !site.local_path.is_empty() {
-                            let lp = crate::sites::expand_home(&site.local_path);
-                            if std::path::Path::new(&lp).is_dir() {
-                                me.local.go(&lp);
-                            }
-                        }
-                    }
-                }
-                Err(e) if e.kind == crate::remote::ErrorKind::Cancelled => {
-                    me.conns.borrow_mut().remove(&id);
-                    if showing {
-                        me.remote.show_disconnected();
-                        *me.current.borrow_mut() = None;
-                    }
-                    me.drop_transient(&id);
-                }
-                Err(e) => {
-                    if let Some(c) = me.conns.borrow_mut().get_mut(&id) {
-                        c.state = SessionState::Failed;
-                        c.error = Some(e.message.clone());
-                    }
-                    if showing {
-                        me.remote.show_failed(&e.message);
-                        me.report_error(&i18n_f(
-                            "Could not connect to {site}: {reason}",
-                            &[("site", &site.display_name()), ("reason", &e.message)],
-                        ));
-                    }
-                }
-            }
-            me.update_title();
-            me.rebuild_rail();
-            me.update_status();
-        });
-        self.update_title();
-    }
-
-    /// Try the site on screen again after a failure.
-    pub fn reconnect(self: &Rc<Self>) {
-        let Some(site) = self.current_site() else { return };
-        self.conns.borrow_mut().remove(&site.id);
-        *self.error.borrow_mut() = None;
-        self.connect(site);
-        self.rebuild_rail();
-    }
-
-    pub fn disconnect(self: &Rc<Self>, id: &str) {
-        self.conns.borrow_mut().remove(id);
-        crate::transfer::pool::forget(id);
-        if self.current.borrow().as_deref() == Some(id) {
-            self.remote.show_disconnected();
-            *self.current.borrow_mut() = None;
-        }
-        self.drop_transient(id);
-        self.update_title();
-        self.rebuild_rail();
-        self.update_status();
-    }
-
-    fn update_title(&self) {
-        match self.current_site() {
-            Some(site) => {
-                self.title.set_title(&site.display_name());
-                let state = self.conns.borrow().get(&site.id).map(|c| c.state);
-                let sub = match state {
-                    Some(SessionState::Connecting) => i18n("Connecting…"),
-                    Some(SessionState::Reconnecting) => i18n("Reconnecting…"),
-                    Some(SessionState::Failed) => i18n("Not connected"),
-                    _ => format!("{} · {}", site.address(), site.protocol.label()),
-                };
-                self.title.set_subtitle(&sub);
-                let live = matches!(state, Some(SessionState::Connected | SessionState::Reconnecting));
-                self.disconnect_btn.set_visible(state.is_some());
-                self.sync_btn.set_visible(live);
-            }
-            None => {
-                self.title.set_title(crate::APP_NAME);
-                self.title.set_subtitle(&i18n("Not connected"));
-                self.disconnect_btn.set_visible(false);
-                self.sync_btn.set_visible(false);
-            }
-        }
-    }
-
     pub fn set_active_side(&self, side: Side) {
         if self.active.get() == side {
             return;
         }
         self.active.set(side);
-        let (icon, tip) = match side {
-            Side::Local => ("cargo-upload-symbolic", i18n("Upload Selection")),
-            Side::Remote => ("cargo-download-symbolic", i18n("Download Selection")),
-        };
-        self.transfer_btn.set_icon_name(icon);
-        self.transfer_btn.set_tooltip_text(Some(&tip));
         for (pane, s) in [(&self.local, Side::Local), (&self.remote, Side::Remote)] {
             if s == side {
                 pane.root.add_css_class("active-pane");
@@ -719,6 +559,8 @@ impl Win {
                 pane.root.remove_css_class("active-pane");
             }
         }
+        self.update_transfer_button();
+        self.update_title();
         self.update_status();
     }
 
@@ -738,11 +580,9 @@ impl Win {
 
     pub fn pane_loaded(&self, side: Side, path: &str) {
         *self.error.borrow_mut() = None;
-        if side == Side::Remote {
-            if let Some(id) = self.current.borrow().clone() {
-                if let Some(c) = self.conns.borrow_mut().get_mut(&id) {
-                    c.cwd = Some(path.to_string());
-                }
+        if let Some(id) = self.pane(side).site_id() {
+            if let Some(c) = self.conns.borrow_mut().get_mut(&id) {
+                c.cwd = Some(path.to_string());
             }
         }
         self.update_status();
@@ -772,63 +612,6 @@ impl Win {
     pub fn clear_busy(&self) {
         *self.busy.borrow_mut() = None;
         self.update_status();
-    }
-
-    /// What a pane holds, for its line in the status bar.
-    fn pane_summary(&self, pane: &Pane) -> String {
-        if !pane.is_connected() {
-            return i18n("Not connected");
-        }
-        let (shown, selected, bytes) = pane.counts();
-        let mut text = ni18n_f("{n} item", "{n} items", shown, &[("n", &shown.to_string())]);
-        if selected > 0 {
-            text.push_str(", ");
-            text.push_str(&ni18n_f(
-                "{n} selected",
-                "{n} selected",
-                selected as u32,
-                &[("n", &selected.to_string())],
-            ));
-            if bytes > 0 {
-                text.push_str(&format!(" ({})", crate::ui::format_size(bytes)));
-            }
-        }
-        text
-    }
-
-    /// Say what each pane holds, and what the app is doing.
-    pub fn update_status(&self) {
-        let local = self.pane_summary(&self.local);
-        let remote = self.pane_summary(&self.remote);
-        if self.narrow.get() {
-            let shown = if self.remote.root.is_visible() { remote } else { local };
-            self.status.set_panes(Some(&shown), None);
-        } else {
-            self.status.set_panes(Some(&local), Some(&remote));
-        }
-        if let Some(b) = self.busy.borrow().clone() {
-            self.status.set(&b, Tone::Busy);
-            return;
-        }
-        if let Some(site) = self.current_site() {
-            let state = self.conns.borrow().get(&site.id).map(|c| c.state);
-            match state {
-                Some(SessionState::Connecting) => {
-                    self.status.set(&i18n_f("Connecting to {site}", &[("site", &site.address())]), Tone::Busy);
-                    return;
-                }
-                Some(SessionState::Reconnecting) => {
-                    self.status.set(&i18n_f("Reconnecting to {site}", &[("site", &site.address())]), Tone::Busy);
-                    return;
-                }
-                _ => {}
-            }
-        }
-        if let Some(e) = self.error.borrow().clone() {
-            self.status.set(&e, Tone::Error);
-            return;
-        }
-        self.status.set("", Tone::Plain);
     }
 
     pub fn toast(&self, msg: &str) {

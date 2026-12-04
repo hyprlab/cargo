@@ -19,22 +19,27 @@
 - The site rail holds a circle per saved site in its own color, with its
   initials, an emoji or a picture. One click connects, or shows the site when it is connected
   already. Right-click a circle to disconnect, edit, duplicate, reorder or
-  remove it, show its lines in the console, or (for SFTP) open an SSH session
-  in the terminal. Quick Connect, Transfers, Console and Settings sit in the rail
+  remove it, open it on the left or right pane, show its lines in the
+  console, or (for SFTP) open an SSH session in the terminal. Quick Connect, Transfers, Console and Settings sit in the rail
   too.
-- Two panes: this computer on the left, the server on the right. Columns for
+- Two panes: this computer on the left, the server on the right. A second
+  server can take the left pane, to copy between two servers. Columns for
   name, size, kind, date and permissions; folders first; a filter; hidden
   files on or off.
 - Under 720 pixels wide the window shows one pane at a time, switched from the
   header.
-- The status bar says what is happening: the connection, the folder's item
-  count and selection, the transfers running, the last error.
+- The status bar names what each pane shows, this computer or the server
+  and its address, with its item count and selection under that pane, and
+  says what is happening: the connection, the transfers running, the last
+  error.
 
 ## Moving files
 
 - Drag between the panes, drag files in from Files, double-click, or
   Ctrl+U.
 - Folders move with everything in them. Several transfers run side by side.
+- Between two servers, files go straight from one to the other, read and
+  written at once, without a copy on this computer.
 - When a file already exists: ask, replace, replace if newer, replace if
   different, resume, keep both or skip.
 - Modification dates are kept where the server allows it.

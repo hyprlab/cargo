@@ -17,6 +17,10 @@ pub fn open(win: &Rc<Win>) {
     if !win.remote.is_connected() {
         return;
     }
+    if !win.local.is_local() {
+        win.set_status_note(&i18n("Synchronize compares this computer with a server. Show This Computer on the left first."));
+        return;
+    }
     let local_dir = win.local.cwd();
     let remote_dir = win.remote.cwd();
 

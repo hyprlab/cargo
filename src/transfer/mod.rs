@@ -9,6 +9,7 @@
 mod job;
 pub mod plan;
 pub mod pool;
+mod relay;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -30,6 +31,8 @@ pub enum Direction {
     Download,
     /// Synchronize: either way, and deletions.
     Sync,
+    /// From one server to another.
+    Relay,
 }
 
 /// One file or folder to move.
@@ -40,6 +43,14 @@ pub struct Item {
     pub is_dir: bool,
 }
 
+/// One file or folder to copy from one server to another.
+#[derive(Clone, Debug)]
+pub struct RelayItem {
+    pub from: String,
+    pub to: String,
+    pub is_dir: bool,
+}
+
 /// What a job does.
 #[derive(Clone, Debug)]
 pub enum Work {
@@ -47,6 +58,8 @@ pub enum Work {
     Copy { direction: Direction, items: Vec<Item> },
     /// Carry out a plan made beforehand (Synchronize).
     Plan(Vec<Action>),
+    /// Copy these items from the `from` server to the request's site.
+    Relay { from: Box<Site>, items: Vec<RelayItem> },
 }
 
 /// A job to queue.
@@ -82,10 +95,50 @@ impl Request {
         }
     }
 
+    /// Copy `items` from the server `from` to the server `to`.
+    pub fn relay(from: &Site, to: &Site, items: Vec<RelayItem>) -> Request {
+        let title = match items.as_slice() {
+            [one] => crate::remote::path::name(&one.from).to_string(),
+            many => crate::i18n::ni18n_f(
+                "{n} item",
+                "{n} items",
+                many.len() as u32,
+                &[("n", &many.len().to_string())],
+            ),
+        };
+        Request {
+            site: to.clone(),
+            title,
+            work: Work::Relay { from: Box::new(from.clone()), items },
+            policy: None,
+            done: None,
+        }
+    }
+
     pub fn direction(&self) -> Direction {
         match &self.work {
             Work::Copy { direction, .. } => *direction,
             Work::Plan(_) => Direction::Sync,
+            Work::Relay { .. } => Direction::Relay,
+        }
+    }
+
+    /// The server the files come from, for a copy between servers.
+    pub fn from_name(&self) -> Option<String> {
+        match &self.work {
+            Work::Relay { from, .. } => Some(from.display_name()),
+            _ => None,
+        }
+    }
+
+    fn added(&self, id: u64) -> TransferEvent {
+        TransferEvent::Added {
+            id,
+            title: self.title.clone(),
+            site_id: self.site.id.clone(),
+            site_name: self.site.display_name(),
+            from_name: self.from_name(),
+            direction: self.direction(),
         }
     }
 }
@@ -104,7 +157,12 @@ pub enum TransferEvent {
     Added {
         id: u64,
         title: String,
+        /// The site the job works on: for a copy between servers, the one
+        /// the files go to.
+        site_id: String,
         site_name: String,
+        /// For a copy between servers, the one the files come from.
+        from_name: Option<String>,
         direction: Direction,
     },
     Started {
@@ -187,12 +245,7 @@ async fn manage(mut rx: mpsc::UnboundedReceiver<Cmd>, me: mpsc::UnboundedSender<
     while let Some(cmd) = rx.recv().await {
         match cmd {
             Cmd::Enqueue(id, req) => {
-                emit(TransferEvent::Added {
-                    id,
-                    title: req.title.clone(),
-                    site_name: req.site.display_name(),
-                    direction: req.direction(),
-                });
+                emit(req.added(id));
                 // Kept from the start, so a job stopped before it ran can be
                 // tried again too.
                 m.history.insert(id, req.clone());
@@ -201,12 +254,7 @@ async fn manage(mut rx: mpsc::UnboundedReceiver<Cmd>, me: mpsc::UnboundedSender<
             Cmd::Retry(id) => {
                 if let Some(req) = m.history.get(&id).cloned() {
                     if !m.running.contains_key(&id) && !m.queue.iter().any(|(i, _)| *i == id) {
-                        emit(TransferEvent::Added {
-                            id,
-                            title: req.title.clone(),
-                            site_name: req.site.display_name(),
-                            direction: req.direction(),
-                        });
+                        emit(req.added(id));
                         m.queue.push_back((id, req));
                     }
                 }
@@ -245,7 +293,10 @@ async fn manage(mut rx: mpsc::UnboundedReceiver<Cmd>, me: mpsc::UnboundedSender<
             let me = me.clone();
             runtime::spawn(async move {
                 emit(TransferEvent::Started { id });
-                let outcome = job::run(id, req.clone(), progress).await;
+                let outcome = match req.work {
+                    Work::Relay { .. } => relay::run(id, req.clone(), progress).await,
+                    _ => job::run(id, req.clone(), progress).await,
+                };
                 if let Some(done) = &req.done {
                     if let Some(tx) = done.lock().ok().and_then(|mut d| d.take()) {
                         let _ = tx.send(outcome == Outcome::Done);

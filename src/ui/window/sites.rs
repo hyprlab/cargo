@@ -59,8 +59,14 @@ impl Win {
         self.sites_changed();
         // A site connected under its old address is reconnected under the new.
         if changed_connection && self.conns.borrow().contains_key(&id) {
+            let sides = self.sides_showing(&id);
             self.disconnect(&id);
-            self.pick_site(&id);
+            if sides.is_empty() {
+                self.pick_site(&id);
+            }
+            for side in sides {
+                self.open_site(&id, side);
+            }
         }
     }
 

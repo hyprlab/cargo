@@ -78,7 +78,9 @@ pub enum Prompt {
     },
     Conflict {
         name: String,
-        upload: bool,
+        /// Where the file comes from and where it goes, as the dialog names them.
+        source_place: String,
+        dest_place: String,
         source_size: Option<u64>,
         source_mtime: Option<i64>,
         dest_size: Option<u64>,

@@ -650,6 +650,12 @@ msgstr[1] ""
 msgid "A folder with that name is in the way."
 msgstr ""
 
+msgid "This computer"
+msgstr ""
+
+msgid "The server"
+msgstr ""
+
 msgid "{site}, transfers"
 msgstr ""
 
@@ -794,6 +800,15 @@ msgstr ""
 msgid "Stop All"
 msgstr ""
 
+msgid "from {from} to {site}"
+msgstr ""
+
+msgid "to {site}"
+msgstr ""
+
+msgid "from {site}"
+msgstr ""
+
 msgid "Starting"
 msgstr ""
 
@@ -807,12 +822,6 @@ msgid "file {n} of {total}"
 msgstr ""
 
 msgid "Waiting"
-msgstr ""
-
-msgid "to {site}"
-msgstr ""
-
-msgid "from {site}"
 msgstr ""
 
 msgid "Done · {size}"
@@ -1025,6 +1034,9 @@ msgid "Back"
 msgstr ""
 
 msgid "Forward"
+msgstr ""
+
+msgid "Show This Computer"
 msgstr ""
 
 msgid "Reload"
@@ -1351,12 +1363,6 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-msgid "This computer"
-msgstr ""
-
-msgid "The server"
-msgstr ""
-
 msgid "“{name}” Already Exists"
 msgstr ""
 
@@ -1376,6 +1382,12 @@ msgid "Show in Console"
 msgstr ""
 
 msgid "Open in Terminal"
+msgstr ""
+
+msgid "Open on Left"
+msgstr ""
+
+msgid "Open on Right"
 msgstr ""
 
 msgid "Save as Site…"
@@ -1415,6 +1427,11 @@ msgid "Properties"
 msgstr ""
 
 msgid "Show Transfers"
+msgstr ""
+
+msgid ""
+"Synchronize compares this computer with a server. Show This Computer on the "
+"left first."
 msgstr ""
 
 msgid "Synchronize"
@@ -1540,10 +1557,42 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
+msgid "Could not connect to {site}: {reason}"
+msgstr ""
+
+msgid "Reconnecting…"
+msgstr ""
+
+msgid "Copy to {site}"
+msgstr ""
+
+msgid "Copy Selection to {site}"
+msgstr ""
+
+msgid "Download Selection"
+msgstr ""
+
+msgid "Upload Selection"
+msgstr ""
+
 msgid "Could not open a terminal: {reason}"
 msgstr ""
 
 msgid "{name} (Copy)"
+msgstr ""
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{place}: {count}"
+msgstr ""
+
+msgid "Connecting to {site}"
+msgstr ""
+
+msgid "Reconnecting to {site}"
 msgstr ""
 
 msgid "Main Menu"
@@ -1566,29 +1615,6 @@ msgid "Saved “{name}” to the server"
 msgstr ""
 
 msgid "Could not save “{name}” to the server: {reason}"
-msgstr ""
-
-msgid "Could not connect to {site}: {reason}"
-msgstr ""
-
-msgid "Reconnecting…"
-msgstr ""
-
-msgid "Upload Selection"
-msgstr ""
-
-msgid "Download Selection"
-msgstr ""
-
-msgid "{n} selected"
-msgid_plural "{n} selected"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Connecting to {site}"
-msgstr ""
-
-msgid "Reconnecting to {site}"
 msgstr ""
 
 msgid "{name}: {reason}"

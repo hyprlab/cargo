@@ -33,7 +33,7 @@ pub fn install(pane: &Rc<Pane>) {
     });
     add("edit", |p| {
         if let (Some(win), Some(e)) = (p.win.borrow().upgrade(), p.selected().into_iter().next()) {
-            win.edit_remote(e);
+            win.edit_remote(p.side, e);
         }
     });
     add("new-folder", |p| p.new_folder());
@@ -128,11 +128,12 @@ pub fn install(pane: &Rc<Pane>) {
     });
     pane.view.add_controller(keys);
 
-    pane.pathbar.menu.set_menu_model(Some(&folder_menu(pane.side)));
+    pane.pathbar.menu.set_menu_model(Some(&folder_menu(pane.side == Side::Local)));
     install_dnd(pane);
 }
 
-fn folder_menu(side: Side) -> gio::Menu {
+/// The path bar's menu; `local` while the pane shows this computer.
+pub(super) fn folder_menu(local: bool) -> gio::Menu {
     let menu = gio::Menu::new();
     let first = gio::Menu::new();
     first.append(Some(&i18n("New Folder…")), Some("pane.new-folder"));
@@ -142,7 +143,7 @@ fn folder_menu(side: Side) -> gio::Menu {
     let second = gio::Menu::new();
     second.append(Some(&i18n("Show Hidden Files")), Some("win.show-hidden"));
     second.append(Some(&i18n("Synchronize…")), Some("win.synchronize"));
-    if side == Side::Local {
+    if local {
         second.append(Some(&i18n("Open in Files")), Some("pane.show-in-files"));
     }
     menu.append_section(None, &second);
@@ -152,19 +153,18 @@ fn folder_menu(side: Side) -> gio::Menu {
 impl Pane {
     fn popup_menu(self: &Rc<Self>, on_rows: bool) {
         let sel = self.selected();
-        let remote = self.side == Side::Remote;
-        let connected = self
-            .win
-            .borrow()
-            .upgrade()
-            .is_some_and(|w| w.remote.is_connected());
+        let remote = !self.is_local();
+        // "Upload", "Download" or "Copy to …", by what the other pane shows.
+        let copy = self.win.borrow().upgrade().and_then(|w| w.copy_label(self.side));
         use crate::ui::menu::Item;
         let mut sections: Vec<Vec<Item>> = Vec::new();
         if on_rows && !sel.is_empty() {
             let mut open = Vec::new();
             let one_file = sel.len() == 1 && !sel[0].is_dir;
             if remote {
-                open.push(Item::new(i18n("Download"), "pane.transfer"));
+                if let Some(label) = copy.clone() {
+                    open.push(Item::new(label, "pane.transfer"));
+                }
                 if one_file {
                     open.push(Item::new(i18n("Open in Editor"), "pane.edit"));
                 }
@@ -173,8 +173,8 @@ impl Pane {
                     open.push(Item::new(i18n("Open"), "pane.open"));
                     open.push(Item::new(i18n("Open in Files"), "pane.show-in-files"));
                 }
-                if connected {
-                    open.push(Item::new(i18n("Upload"), "pane.transfer"));
+                if let Some(label) = copy {
+                    open.push(Item::new(label, "pane.transfer"));
                 }
             }
             sections.push(open);
@@ -216,7 +216,7 @@ impl Pane {
         if e.is_dir {
             let p = self.path_of(&e.name);
             self.go(&p);
-        } else if self.side == Side::Local {
+        } else if self.is_local() {
             let file = gio::File::for_path(self.path_of(&e.name));
             let launcher = gtk::FileLauncher::new(Some(&file));
             launcher.launch(crate::ui::active_window().as_ref(), gio::Cancellable::NONE, |r| {
@@ -225,7 +225,7 @@ impl Pane {
                 }
             });
         } else if let Some(win) = self.win.borrow().upgrade() {
-            win.activate_file(Side::Remote, e);
+            win.activate_file(self.side, e);
         }
     }
 
@@ -302,7 +302,7 @@ impl Pane {
         }
         let me = self.clone();
         glib::spawn_future_local(async move {
-            if me.side == Side::Local {
+            if me.is_local() {
                 me.trash(sel).await;
                 return;
             }
@@ -378,7 +378,7 @@ impl Pane {
         let me = self.clone();
         let e = e.clone();
         glib::spawn_future_local(async move {
-            let Some(mode) = dialogs::info(&e, &path, me.side == Side::Remote, can_chmod).await else {
+            let Some(mode) = dialogs::info(&e, &path, !me.is_local(), can_chmod).await else {
                 return;
             };
             match op(&me.source(), Op::Chmod(vec![path], mode)).await {
@@ -511,7 +511,10 @@ async fn op(source: &Source, op: Op) -> Result<()> {
     }
 }
 
-/// Drag the selection to the other pane; drop files from Files onto the
+/// What a server pane's drag carries.
+const PANE_DRAG: &str = "cargo:pane-selection";
+
+/// Drag the selection to the other pane; drop files from Files onto a
 /// server pane to upload them.
 fn install_dnd(pane: &Rc<Pane>) {
     let drag = gtk::DragSource::new();
@@ -525,13 +528,13 @@ fn install_dnd(pane: &Rc<Pane>) {
         }
         let win = me.win.borrow().upgrade()?;
         win.set_drag(me.side, sel.clone());
-        match me.side {
-            Side::Local => {
-                let files: Vec<gio::File> = sel.iter().map(|e| gio::File::for_path(me.path_of(&e.name))).collect();
-                let list = gdk::FileList::from_array(&files);
-                Some(gdk::ContentProvider::for_value(&list.to_value()))
-            }
-            Side::Remote => Some(gdk::ContentProvider::for_value(&"cargo:remote-selection".to_value())),
+        if me.is_local() {
+            let files: Vec<gio::File> = sel.iter().map(|e| gio::File::for_path(me.path_of(&e.name))).collect();
+            let list = gdk::FileList::from_array(&files);
+            Some(gdk::ContentProvider::for_value(&list.to_value()))
+        } else {
+            // A token: what was dragged is kept in the window (set_drag).
+            Some(gdk::ContentProvider::for_value(&PANE_DRAG.to_value()))
         }
     });
     let me = Rc::downgrade(pane);
@@ -554,17 +557,16 @@ fn install_dnd(pane: &Rc<Pane>) {
             return false;
         }
         if let Ok(list) = value.get::<gdk::FileList>() {
-            if me.side != Side::Remote {
+            if me.is_local() {
                 return false;
             }
             let paths: Vec<std::path::PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
-            win.upload_paths(paths);
+            win.upload_paths(me.side, paths);
             return true;
         }
         if let Ok(s) = value.get::<String>() {
-            if s == "cargo:remote-selection" && me.side == Side::Local {
-                win.transfer_drag();
-                return true;
+            if s == PANE_DRAG {
+                return win.transfer_drag(me.side);
             }
         }
         false

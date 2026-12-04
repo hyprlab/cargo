@@ -16,6 +16,8 @@ pub struct PathBar {
     pub forward: gtk::Button,
     pub refresh: gtk::Button,
     pub menu: gtk::MenuButton,
+    /// Back to this computer, on the left pane while it shows a server.
+    pub computer: gtk::Button,
     stack: gtk::Stack,
     crumbs: gtk::Box,
     scroller: gtk::ScrolledWindow,
@@ -37,6 +39,10 @@ impl PathBar {
         nav.append(&back);
         nav.append(&forward);
         root.append(&nav);
+        let computer = icon_button("computer-symbolic", &i18n("Show This Computer"));
+        computer.set_action_name(Some("win.show-local"));
+        computer.set_visible(false);
+        root.append(&computer);
 
         let crumbs = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         crumbs.add_css_class("path-crumbs");
@@ -69,6 +75,7 @@ impl PathBar {
             forward,
             refresh,
             menu,
+            computer,
             stack,
             crumbs,
             scroller,
@@ -125,6 +132,16 @@ impl PathBar {
         let stack = self.stack.clone();
         focus.connect_leave(move |_| stack.set_visible_child_name("crumbs"));
         self.entry.add_controller(focus);
+    }
+
+    /// Whether the bar shows this computer's folders: "~" and the Home
+    /// crumb mean this computer's home only then.
+    pub fn set_local(&self, local: bool) {
+        if local {
+            self.root.add_css_class("local");
+        } else {
+            self.root.remove_css_class("local");
+        }
     }
 
     pub fn connect_go(&self, f: impl Fn(&str) + 'static) {

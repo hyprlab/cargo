@@ -9,41 +9,74 @@ use gtk::{gio, glib};
 use super::Win;
 use crate::i18n::i18n_f;
 use crate::remote::Entry;
-use crate::transfer::{self, Direction, Item, Request};
+use crate::transfer::{self, Direction, Item, RelayItem, Request};
 use crate::ui::pane::Side;
 
 impl Win {
-    /// Send the selection of `side` to the other pane's folder.
-    pub fn transfer_selection(self: &Rc<Self>, side: Side) {
-        let Some(site) = self.current_site() else { return };
-        if !self.remote.is_connected() {
+    /// Copy `entries`, from the folder `from_dir` of the pane `from`, into
+    /// the other pane's folder: an upload, a download, or a copy from one
+    /// server to the other.
+    fn copy_entries(self: &Rc<Self>, from: Side, entries: &[Entry], from_dir: &str) {
+        if entries.is_empty() {
             return;
         }
-        let pane = self.pane(side);
-        let sel = pane.selected();
-        if sel.is_empty() {
-            return;
-        }
-        let items: Vec<Item> = sel
-            .iter()
-            .map(|e| Item {
-                local: std::path::PathBuf::from(self.local.path_of(&e.name)),
-                remote: self.remote.path_of(&e.name),
-                is_dir: e.is_dir,
-            })
-            .collect();
-        let dir = if side == Side::Local { Direction::Upload } else { Direction::Download };
-        transfer::enqueue(Request::copy(&site, dir, items));
+        let (src, dst) = (self.pane(from), self.pane(from.other()));
+        let site = |id: Option<String>| id.and_then(|id| self.site(&id));
+        let req = match (src.is_local(), site(src.site_id()), dst.is_local(), site(dst.site_id())) {
+            (true, _, _, Some(to)) => {
+                let items = entries
+                    .iter()
+                    .map(|e| Item {
+                        local: std::path::Path::new(from_dir).join(&e.name),
+                        remote: dst.path_of(&e.name),
+                        is_dir: e.is_dir,
+                    })
+                    .collect();
+                Request::copy(&to, Direction::Upload, items)
+            }
+            (_, Some(from_site), true, _) => {
+                let items = entries
+                    .iter()
+                    .map(|e| Item {
+                        local: std::path::PathBuf::from(dst.path_of(&e.name)),
+                        remote: crate::remote::path::join(from_dir, &e.name),
+                        is_dir: e.is_dir,
+                    })
+                    .collect();
+                Request::copy(&from_site, Direction::Download, items)
+            }
+            (_, Some(from_site), _, Some(to)) => {
+                let items = entries
+                    .iter()
+                    .map(|e| RelayItem {
+                        from: crate::remote::path::join(from_dir, &e.name),
+                        to: dst.path_of(&e.name),
+                        is_dir: e.is_dir,
+                    })
+                    .collect();
+                Request::relay(&from_site, &to, items)
+            }
+            _ => return,
+        };
+        transfer::enqueue(req);
     }
 
-    /// Upload files dropped on the server pane.
-    pub fn upload_paths(self: &Rc<Self>, paths: Vec<std::path::PathBuf>) {
-        let Some(site) = self.current_site() else { return };
+    /// Send the selection of `side` to the other pane's folder.
+    pub fn transfer_selection(self: &Rc<Self>, side: Side) {
+        let pane = self.pane(side);
+        let sel = pane.selected();
+        self.copy_entries(side, &sel, &pane.shown_dir());
+    }
+
+    /// Upload files dropped on a server pane.
+    pub fn upload_paths(self: &Rc<Self>, side: Side, paths: Vec<std::path::PathBuf>) {
+        let pane = self.pane(side);
+        let Some(site) = pane.site_id().and_then(|id| self.site(&id)) else { return };
         let items: Vec<Item> = paths
             .into_iter()
             .filter_map(|p| {
                 let name = p.file_name()?.to_string_lossy().into_owned();
-                Some(Item { is_dir: p.is_dir(), remote: self.remote.path_of(&name), local: p })
+                Some(Item { is_dir: p.is_dir(), remote: pane.path_of(&name), local: p })
             })
             .collect();
         if !items.is_empty() {
@@ -60,31 +93,28 @@ impl Win {
         self.drag.borrow_mut().take();
     }
 
-    /// Download what was dragged from the server pane into this computer's
-    /// folder.
-    pub fn transfer_drag(self: &Rc<Self>) {
-        let Some((Side::Remote, entries, dir)) = self.drag.borrow_mut().take() else { return };
-        let Some(site) = self.current_site() else { return };
-        let items: Vec<Item> = entries
-            .iter()
-            .map(|e| Item {
-                local: std::path::PathBuf::from(self.local.path_of(&e.name)),
-                remote: crate::remote::path::join(&dir, &e.name),
-                is_dir: e.is_dir,
-            })
-            .collect();
-        transfer::enqueue(Request::copy(&site, Direction::Download, items));
+    /// Copy what was dragged from a server pane into the pane `to`; false
+    /// when it came from that pane.
+    pub fn transfer_drag(self: &Rc<Self>, to: Side) -> bool {
+        let Some((from, entries, dir)) = self.drag.borrow_mut().take() else { return false };
+        if from == to {
+            return false;
+        }
+        self.copy_entries(from, &entries, &dir);
+        true
     }
 
     /// A file was double-clicked (or Enter pressed on it).
     pub fn activate_file(self: &Rc<Self>, side: Side, entry: Entry) {
-        match side {
-            Side::Local => self.local.open_selected(),
-            Side::Remote => match crate::config::get().remote_double_click {
-                crate::config::DoubleClick::Download => self.transfer_selection(Side::Remote),
-                crate::config::DoubleClick::Edit => self.edit_remote(entry),
-                crate::config::DoubleClick::Nothing => {}
-            },
+        let pane = self.pane(side);
+        if pane.is_local() {
+            pane.open_selected();
+            return;
+        }
+        match crate::config::get().remote_double_click {
+            crate::config::DoubleClick::Download => self.transfer_selection(side),
+            crate::config::DoubleClick::Edit => self.edit_remote(side, entry),
+            crate::config::DoubleClick::Nothing => {}
         }
     }
 
@@ -101,8 +131,10 @@ impl Win {
             cmd.push_str(&format!(" -i {}", quote(&crate::sites::expand_home(&site.key_path))));
         }
         let target = if site.user.is_empty() { site.host.clone() } else { format!("{}@{}", site.user, site.host) };
-        let showing = self.current.borrow().as_deref() == Some(id);
-        let dir = if showing { self.remote.cwd() } else { site.remote_path.clone() };
+        let dir = match self.sides_showing(id).first() {
+            Some(side) => self.pane(*side).cwd(),
+            None => site.remote_path.clone(),
+        };
         if dir.is_empty() {
             cmd.push_str(&format!(" {}", quote(&target)));
         } else {
@@ -119,12 +151,14 @@ impl Win {
         }
     }
 
-    pub fn edit_remote(self: &Rc<Self>, entry: Entry) {
+    /// Open a server file of the pane `side` in an editor.
+    pub fn edit_remote(self: &Rc<Self>, side: Side, entry: Entry) {
         if entry.is_dir {
             return;
         }
-        let Some(site) = self.current_site() else { return };
-        let path = self.remote.path_of(&entry.name);
+        let pane = self.pane(side);
+        let Some(site) = pane.site_id().and_then(|id| self.site(&id)) else { return };
+        let path = pane.path_of(&entry.name);
         crate::ui::edit::open(self, site, path, entry);
     }
 }

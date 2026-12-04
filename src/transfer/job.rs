@@ -19,36 +19,36 @@ use crate::runtime::{self, Prompt, UiEvent};
 
 /// The counters the progress ticker reads.
 #[derive(Default)]
-struct Meter {
+pub(super) struct Meter {
     /// Bytes counted without being moved: skipped files, resumed parts.
-    credited: AtomicU64,
-    files_done: AtomicU32,
-    current: Mutex<String>,
+    pub(super) credited: AtomicU64,
+    pub(super) files_done: AtomicU32,
+    pub(super) current: Mutex<String>,
 }
 
 /// What to do with one file that is already there.
 #[derive(Clone)]
-enum Decision {
+pub(super) enum Decision {
     Write { offset: u64 },
     WriteTo { dest: String, offset: u64 },
     Skip,
 }
 
-struct Ctx {
-    policy: ConflictPolicy,
-    preserve_mtime: bool,
-    tolerance: i64,
+pub(super) struct Ctx {
+    pub(super) policy: ConflictPolicy,
+    pub(super) preserve_mtime: bool,
+    pub(super) tolerance: i64,
     /// Listings of server folders seen, so a folder of files costs one
     /// listing, not a stat per file.
-    listings: HashMap<String, Vec<Entry>>,
+    pub(super) listings: HashMap<String, Vec<Entry>>,
     /// Server folders this job made: empty, nothing to ask about.
-    made: Vec<String>,
+    pub(super) made: Vec<String>,
     /// What the file being moved was decided to do, kept for a retry.
-    last: Option<Decision>,
+    pub(super) last: Option<Decision>,
     /// Set for a retry after a dropped connection: the file is written
     /// again from the start where it was going, without asking again (the
     /// partial copy the first try left would look like a file in the way).
-    retry: Option<Decision>,
+    pub(super) retry: Option<Decision>,
 }
 
 pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
@@ -63,6 +63,8 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
             plan::expand(conn.as_mut(), *direction, items, &skip).await
         }
         Work::Plan(a) => Ok(a.clone()),
+        // Run by relay::run, never here.
+        Work::Relay { .. } => Ok(Vec::new()),
     };
     // The listing failed on the network: once more, on a new connection.
     if let (Err(e), Work::Copy { direction, items }) = (&actions, &req.work) {
@@ -167,11 +169,16 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
     if cancelled {
         return Outcome::Cancelled;
     }
+    summarize(&errors, actions.len(), files_total)
+}
+
+/// The job's outcome from the steps that failed, as (name, reason).
+pub(super) fn summarize(errors: &[(String, String)], steps: usize, files_total: u32) -> Outcome {
     match errors.len() {
         0 => Outcome::Done,
-        n if n == actions.len().max(1) || files_total <= 1 => {
+        n if n == steps.max(1) || files_total <= 1 => {
             let (name, msg) = &errors[0];
-            Outcome::Failed(if actions.len() > 1 {
+            Outcome::Failed(if steps > 1 {
                 format!("{name}: {msg}")
             } else {
                 msg.clone()
@@ -189,7 +196,7 @@ pub async fn run(id: u64, req: Request, progress: Progress) -> Outcome {
     }
 }
 
-async fn tick(
+pub(super) async fn tick(
     id: u64,
     progress: Progress,
     meter: Arc<Meter>,
@@ -226,7 +233,7 @@ async fn tick(
     }
 }
 
-async fn step(
+pub(super) async fn step(
     b: &mut dyn Backend,
     action: &Action,
     ctx: &mut Ctx,
@@ -279,7 +286,7 @@ async fn step(
     }
 }
 
-async fn listing(b: &mut dyn Backend, dir: &str, ctx: &mut Ctx) -> Vec<Entry> {
+pub(super) async fn listing(b: &mut dyn Backend, dir: &str, ctx: &mut Ctx) -> Vec<Entry> {
     if let Some(l) = ctx.listings.get(dir) {
         return l.clone();
     }
@@ -314,7 +321,7 @@ async fn upload(
         }
         (None, Some(e)) => {
             let taken = ctx_names(&ctx.listings, &parent);
-            decide(ctx, &name, true, Some(size), mtime, e.size, e.modified, caps.resume_upload, |n| {
+            decide(ctx, &name, (i18n("This computer"), i18n("The server")), Some(size), mtime, e.size, e.modified, caps.resume_upload, |n| {
                 free_name(n, &taken)
             })
             .await?
@@ -352,7 +359,7 @@ async fn upload(
     Ok(())
 }
 
-fn ctx_names(listings: &HashMap<String, Vec<Entry>>, dir: &str) -> Vec<String> {
+pub(super) fn ctx_names(listings: &HashMap<String, Vec<Entry>>, dir: &str) -> Vec<String> {
     listings
         .get(dir)
         .map(|l| l.iter().map(|e| e.name.clone()).collect())
@@ -385,7 +392,7 @@ async fn download(
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| d.as_secs() as i64);
             let caps = b.caps();
-            decide(ctx, &name, false, Some(size), mtime, Some(m.len()), lm, caps.resume_download, |n| {
+            decide(ctx, &name, (i18n("The server"), i18n("This computer")), Some(size), mtime, Some(m.len()), lm, caps.resume_download, |n| {
                 let taken: Vec<String> = std::fs::read_dir(&dir)
                     .map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
                     .unwrap_or_default();
@@ -421,10 +428,10 @@ async fn download(
 /// Settle what to do with a file already at the destination, asking the
 /// user when the policy is Ask.
 #[allow(clippy::too_many_arguments)]
-async fn decide(
+pub(super) async fn decide(
     ctx: &mut Ctx,
     name: &str,
-    upload: bool,
+    places: (String, String),
     src_size: Option<u64>,
     src_mtime: Option<i64>,
     dst_size: Option<u64>,
@@ -437,7 +444,8 @@ async fn decide(
         let (reply, rx) = oneshot::channel();
         runtime::emit(UiEvent::Prompt(Prompt::Conflict {
             name: name.to_string(),
-            upload,
+            source_place: places.0,
+            dest_place: places.1,
             source_size: src_size,
             source_mtime: src_mtime,
             dest_size: dst_size,

@@ -67,10 +67,26 @@ pub fn arm(win: &Rc<Win>) {
             gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None);
         });
     }
+    // CARGO_FTP_SHOWCASE_LEFT=<site id>: that site in the left pane.
+    if let Ok(id) = std::env::var("CARGO_FTP_SHOWCASE_LEFT") {
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
+            w.open_site(&id, crate::ui::pane::Side::Local);
+        });
+    }
+    // CARGO_FTP_SHOWCASE_COPY=<name>: select it in the left pane and copy
+    // it to the right one.
+    if let Ok(name) = std::env::var("CARGO_FTP_SHOWCASE_COPY") {
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || {
+            w.local.reveal(&name);
+            w.transfer_selection(crate::ui::pane::Side::Local);
+        });
+    }
     if let Ok(paths) = std::env::var("CARGO_FTP_SHOWCASE_UPLOAD") {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(2000), move || {
-            w.upload_paths(paths.split(':').map(std::path::PathBuf::from).collect());
+            w.upload_paths(crate::ui::pane::Side::Remote, paths.split(':').map(std::path::PathBuf::from).collect());
         });
     }
     // CARGO_FTP_SHOWCASE_EMOJI=<open s>,<close s>: open the emoji picker,

@@ -24,9 +24,26 @@ fn add(win: &Rc<Win>, name: &str, f: impl Fn(&Rc<Win>) + 'static) -> gio::Simple
 pub fn install(win: &Rc<Win>) {
     add(win, "quick-connect", crate::ui::quick_connect::open);
     add(win, "add-site", |w| w.add_site_dialog());
-    add(win, "reconnect", |w| w.reconnect());
+    add(win, "reconnect", |w| {
+        // The pane in focus when it shows a server, else the right one.
+        let side = if w.site_on(w.active.get()).is_some() { w.active.get() } else { Side::Remote };
+        w.reconnect(side);
+    });
+    let a = gio::SimpleAction::new("reconnect-side", Some(glib::VariantTy::STRING));
+    let me = Rc::downgrade(win);
+    a.connect_activate(move |_, v| {
+        let side = match v.and_then(|v| v.get::<String>()).as_deref() {
+            Some("local") => Side::Local,
+            _ => Side::Remote,
+        };
+        if let Some(me) = me.upgrade() {
+            me.reconnect(side);
+        }
+    });
+    win.window.add_action(&a);
+    add(win, "show-local", |w| w.show_local());
     add(win, "disconnect", |w| {
-        if let Some(s) = w.current_site() {
+        if let Some(s) = w.focus_site() {
             w.disconnect(&s.id);
         }
     });
@@ -49,8 +66,9 @@ pub fn install(win: &Rc<Win>) {
         w.transfer_selection(side);
     });
     add(win, "edit", |w| {
-        if let Some(e) = w.remote.selected().into_iter().next() {
-            w.edit_remote(e);
+        let side = if w.active_pane().is_local() { Side::Remote } else { w.active.get() };
+        if let Some(e) = w.pane(side).selected().into_iter().next() {
+            w.edit_remote(side, e);
         }
     });
     add(win, "focus-local", |w| {

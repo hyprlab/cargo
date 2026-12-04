@@ -196,7 +196,7 @@ pub async fn expand(
                     });
                 }
             }
-            Direction::Sync => {}
+            Direction::Sync | Direction::Relay => {}
         }
     }
     Ok(out)

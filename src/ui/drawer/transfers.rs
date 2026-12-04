@@ -145,7 +145,15 @@ impl Transfers {
 
     pub fn handle(self: &Rc<Self>, ev: TransferEvent) {
         match ev {
-            TransferEvent::Added { id, title, site_name, direction } => self.add(id, title, site_name, direction),
+            TransferEvent::Added { id, title, site_name, from_name, direction, .. } => {
+                let place = match (direction, from_name) {
+                    (Direction::Relay, Some(from)) => i18n_f("from {from} to {site}", &[("from", &from), ("site", &site_name)]),
+                    (Direction::Upload | Direction::Relay, _) => i18n_f("to {site}", &[("site", &site_name)]),
+                    (Direction::Download, _) => i18n_f("from {site}", &[("site", &site_name)]),
+                    (Direction::Sync, _) => site_name,
+                };
+                self.add(id, title, place, direction)
+            }
             TransferEvent::Started { id } => {
                 if let Some(r) = self.rows.borrow().get(&id) {
                     r.state.set(State::Running);
@@ -196,7 +204,8 @@ impl Transfers {
         }
     }
 
-    fn add(self: &Rc<Self>, id: u64, title: String, site: String, direction: Direction) {
+    /// `place` says where the files go, or come from.
+    fn add(self: &Rc<Self>, id: u64, title: String, place: String, direction: Direction) {
         if let Some(r) = self.rows.borrow().get(&id) {
             // A retry: the same row, queued again.
             r.state.set(State::Queued);
@@ -214,7 +223,7 @@ impl Transfers {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         line.add_css_class("transfer-row");
         let icon = gtk::Image::from_icon_name(match direction {
-            Direction::Upload => "cargo-upload-symbolic",
+            Direction::Upload | Direction::Relay => "cargo-upload-symbolic",
             Direction::Download => "cargo-download-symbolic",
             Direction::Sync => "cargo-sync-symbolic",
         });
@@ -227,11 +236,7 @@ impl Transfers {
         name.set_xalign(0.0);
         name.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
         name.add_css_class("heading");
-        let place = gtk::Label::new(Some(&match direction {
-            Direction::Upload => i18n_f("to {site}", &[("site", &site)]),
-            Direction::Download => i18n_f("from {site}", &[("site", &site)]),
-            Direction::Sync => site.clone(),
-        }));
+        let place = gtk::Label::new(Some(&place));
         place.add_css_class("dim-label");
         place.set_ellipsize(gtk::pango::EllipsizeMode::End);
         head.append(&name);

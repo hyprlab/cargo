@@ -44,6 +44,16 @@ site comes back to the folder it was in.
 **Quick Connect** (Ctrl+K) connects without saving a site. The connection
 shows as a ring in the rail until it is closed; its menu has **Save as Site**.
 
+### Two servers at once
+
+Right-click a site's circle and choose **Open on Left** to show it in place of
+this computer, or **Open on Right** for the server pane. With a server on each
+side, files copy from one to the other the same ways they upload and
+download. Each file is read from one server and written to the other at the
+same time, so nothing is stored on this computer, but every byte passes
+through it. The computer button in the left pane's path bar puts this
+computer back. Synchronize needs this computer on the left.
+
 ### A key the server does not know yet
 
 When an SFTP server refuses the site's key (a key file, or the keys in the
@@ -65,7 +75,8 @@ connection is shown as a warning. Trusted keys and certificates are listed in
 
 - Drag files from one pane to the other, or in from Files.
 - Select files and press Ctrl+U, or use the arrow button at the top left: it
-  uploads from this computer's pane and downloads from the server's.
+  sends the selection of the pane in focus to the other pane, as an upload,
+  a download or a copy between two servers.
 - Double-clicking a file on the server downloads it; **Settings → General**
   can make it open in the editor instead.
 

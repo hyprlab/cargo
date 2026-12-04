@@ -235,7 +235,7 @@ async fn show(p: Prompt) {
             let r = dialog.choose_future(&parent()).await;
             let _ = reply.send((r == "ok").then(|| pw.text().to_string()));
         }
-        Prompt::Conflict { name, upload, source_size, source_mtime, dest_size, dest_mtime, reply } => {
+        Prompt::Conflict { name, source_place, dest_place, source_size, source_mtime, dest_size, dest_mtime, reply } => {
             let describe = |size: Option<u64>, mtime: Option<i64>| {
                 let mut parts = Vec::new();
                 if let Some(s) = size {
@@ -246,11 +246,7 @@ async fn show(p: Prompt) {
                 }
                 parts.join(", ")
             };
-            let (src_place, dst_place) = if upload {
-                (i18n("This computer"), i18n("The server"))
-            } else {
-                (i18n("The server"), i18n("This computer"))
-            };
+            let (src_place, dst_place) = (source_place, dest_place);
             let body = format!(
                 "{}: {}\n{}: {}",
                 dst_place,
