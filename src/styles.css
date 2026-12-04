@@ -134,6 +134,8 @@ headerbar.main-header {
 .pane-header {
   padding: 4px 6px;
   border-bottom: 1px solid alpha(currentColor, 0.1);
+  background-color: @window_bg_color;
+  background-color: var(--window-bg-color);
 }
 .path-crumbs button.crumb {
   padding: 2px 8px;
@@ -142,8 +144,9 @@ headerbar.main-header {
 .path-crumbs button.crumb.current {
   font-weight: 700;
 }
-/* The pane in focus takes a faint accent tint over its whole area. The
-   list draws no ground of its own so the tint shows through it. */
+/* The pane in focus takes a faint accent tint under its header (which
+   keeps the window's ground). The list draws no ground of its own so the
+   tint shows through it. */
 .file-pane {
   background-color: @view_bg_color;
   background-color: var(--view-bg-color);
