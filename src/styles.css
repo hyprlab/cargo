@@ -155,6 +155,16 @@ headerbar.main-header {
   background-color: mix(@view_bg_color, @accent_bg_color, 0.05);
   background-color: color-mix(in srgb, var(--accent-bg-color) 5%, var(--view-bg-color));
 }
+/* The status bar's raised shadow, falling from the pane header over the
+   list. Drawn as the list area's ground rather than the header's
+   box-shadow, whose sideways blur would mark a seam between the headers. */
+.file-pane > overlay {
+  background-image: linear-gradient(to bottom, alpha(@shade_color, 0.5) 1px, alpha(@shade_color, 0.25) 1px, transparent 6px);
+  background-image: linear-gradient(to bottom,
+    color-mix(in srgb, var(--headerbar-shade-color) 50%, transparent) 1px,
+    color-mix(in srgb, var(--headerbar-shade-color) 25%, transparent) 1px,
+    transparent 6px);
+}
 .file-pane columnview.file-list,
 .file-pane columnview.file-list > listview {
   background: none;
