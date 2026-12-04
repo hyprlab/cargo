@@ -163,12 +163,17 @@ menubutton.rail-menu > button {
   background-color: mix(@view_bg_color, @accent_bg_color, 0.05);
   background-color: color-mix(in srgb, var(--accent-bg-color) 5%, var(--view-bg-color));
 }
-/* A line under the pane headers, the status bar's own above it: darker
+/* A line under the pane headers, in the shade Hylki's dividers use: darker
    than the ground in dark mode, a light grey in light mode. Drawn as the
    list area's ground, so the two headers' lines meet without a seam. */
 .file-pane > overlay {
-  background-image: linear-gradient(to bottom, @headerbar_darker_shade_color 1px, transparent 1px);
-  background-image: linear-gradient(to bottom, var(--headerbar-darker-shade-color) 1px, transparent 1px);
+  background-image: linear-gradient(to bottom, @shade_color 1px, transparent 1px);
+  background-image: linear-gradient(to bottom, var(--shade-color) 1px, transparent 1px);
+}
+/* The status bar's line, in the same shade. */
+toolbarview.main-view > .bottom-bar.raised.border {
+  box-shadow: 0 -1px @shade_color;
+  box-shadow: 0 -1px var(--shade-color);
 }
 .file-pane columnview.file-list,
 .file-pane columnview.file-list > listview {
@@ -186,12 +191,14 @@ paned.panes > separator {
 }
 .file-pane:not(.local) > searchbar,
 .file-pane:not(.local) > overlay {
-  border-left: 1px solid alpha(currentColor, 0.15);
+  border-left: 1px solid @shade_color;
+  border-left: 1px solid var(--shade-color);
 }
 .file-pane:not(.local):dir(rtl) > searchbar,
 .file-pane:not(.local):dir(rtl) > overlay {
   border-left: none;
-  border-right: 1px solid alpha(currentColor, 0.15);
+  border-right: 1px solid @shade_color;
+  border-right: 1px solid var(--shade-color);
 }
 
 /* The drawer of transfers and console. */
