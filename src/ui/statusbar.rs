@@ -1,5 +1,5 @@
-//! The status bar at the foot of the window: what the app is doing now on
-//! the left, the transfers running on the right.
+//! The status bar at the foot of the window: what each pane shows, each
+//! under its own pane; what the app is doing now; the transfers running.
 
 use adw::prelude::*;
 
@@ -12,6 +12,9 @@ pub enum Tone {
 
 pub struct StatusBar {
     pub root: gtk::Box,
+    local_seg: gtk::Box,
+    local: gtk::Label,
+    remote: gtk::Label,
     spinner: adw::Spinner,
     icon: gtk::Image,
     label: gtk::Label,
@@ -25,19 +28,44 @@ impl Default for StatusBar {
     }
 }
 
+/// The bar's spacing, and its left padding in styles.css (`.statusbar`).
+const SPACING: i32 = 8;
+
+/// A label that takes the width it is given and ellipsizes past it, rather
+/// than asking for its whole text.
+fn pane_label() -> gtk::Label {
+    let l = gtk::Label::new(None);
+    l.set_xalign(0.0);
+    l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    l.set_max_width_chars(1);
+    l.set_hexpand(true);
+    l.add_css_class("numeric");
+    l
+}
+
 impl StatusBar {
     pub fn new() -> StatusBar {
-        let root = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let root = gtk::Box::new(gtk::Orientation::Horizontal, SPACING);
         root.add_css_class("statusbar");
+        let local = pane_label();
+        let local_seg = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        // Its width is set by follow(), not taken from the label inside.
+        local_seg.set_hexpand(false);
+        local_seg.append(&local);
+        let remote = pane_label();
+        root.append(&local_seg);
+        root.append(&remote);
+
         let spinner = adw::Spinner::new();
         spinner.set_visible(false);
         let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
         icon.add_css_class("error");
         icon.set_visible(false);
         let label = gtk::Label::new(None);
-        label.set_xalign(0.0);
-        label.set_hexpand(true);
+        label.set_xalign(1.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        // Room for a message without crowding out the remote pane's line.
+        label.set_max_width_chars(48);
         label.add_css_class("numeric");
         root.append(&spinner);
         root.append(&icon);
@@ -57,6 +85,9 @@ impl StatusBar {
         root.append(&transfers);
         StatusBar {
             root,
+            local_seg,
+            local,
+            remote,
             spinner,
             icon,
             label,
@@ -65,6 +96,36 @@ impl StatusBar {
         }
     }
 
+    /// Keep the local pane's line as wide as the local pane, so the remote
+    /// pane's line starts under the remote pane.
+    pub fn follow(&self, panes: &gtk::Paned) {
+        let seg = self.local_seg.clone();
+        panes.connect_position_notify(move |p| {
+            seg.set_size_request((p.position() - SPACING).max(0), -1);
+        });
+    }
+
+    /// What the panes show: both side by side, or one alone when only one
+    /// pane is on screen.
+    pub fn set_panes(&self, local: Option<&str>, remote: Option<&str>) {
+        let fill = |l: &gtk::Label, text: &str| {
+            l.set_text(text);
+            l.set_tooltip_text((!text.is_empty()).then_some(text));
+        };
+        match (local, remote) {
+            (Some(a), Some(b)) => {
+                self.local_seg.set_visible(true);
+                fill(&self.local, a);
+                fill(&self.remote, b);
+            }
+            (one, other) => {
+                self.local_seg.set_visible(false);
+                fill(&self.remote, one.or(other).unwrap_or_default());
+            }
+        }
+    }
+
+    /// What the app is doing now; empty when it is idle.
     pub fn set(&self, text: &str, tone: Tone) {
         self.label.set_text(text);
         self.label.set_tooltip_text((!text.is_empty()).then_some(text));

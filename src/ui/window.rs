@@ -150,6 +150,7 @@ impl Win {
         panes.set_shrink_start_child(false);
         panes.set_shrink_end_child(false);
         panes.add_css_class("panes");
+        status.follow(&panes);
         let drawer_paned = gtk::Paned::new(gtk::Orientation::Vertical);
         drawer_paned.set_start_child(Some(&panes));
         drawer_paned.set_end_child(Some(&drawer.root));
@@ -324,6 +325,7 @@ impl Win {
                 me.drawer.set_compact(false);
                 me.local.root.set_visible(true);
                 me.remote.root.set_visible(true);
+                me.update_status();
             }
         });
         self.window.add_breakpoint(narrow);
@@ -387,6 +389,7 @@ impl Win {
         let remote = self.narrow_toggle.active_name().as_deref() != Some("local");
         self.local.root.set_visible(!remote);
         self.remote.root.set_visible(remote);
+        self.update_status();
     }
 
     /// A UI event from the runtime.
@@ -771,8 +774,38 @@ impl Win {
         self.update_status();
     }
 
-    /// Say what the app is doing, or what the active pane holds.
+    /// What a pane holds, for its line in the status bar.
+    fn pane_summary(&self, pane: &Pane) -> String {
+        if !pane.is_connected() {
+            return i18n("Not connected");
+        }
+        let (shown, selected, bytes) = pane.counts();
+        let mut text = ni18n_f("{n} item", "{n} items", shown, &[("n", &shown.to_string())]);
+        if selected > 0 {
+            text.push_str(", ");
+            text.push_str(&ni18n_f(
+                "{n} selected",
+                "{n} selected",
+                selected as u32,
+                &[("n", &selected.to_string())],
+            ));
+            if bytes > 0 {
+                text.push_str(&format!(" ({})", crate::ui::format_size(bytes)));
+            }
+        }
+        text
+    }
+
+    /// Say what each pane holds, and what the app is doing.
     pub fn update_status(&self) {
+        let local = self.pane_summary(&self.local);
+        let remote = self.pane_summary(&self.remote);
+        if self.narrow.get() {
+            let shown = if self.remote.root.is_visible() { remote } else { local };
+            self.status.set_panes(Some(&shown), None);
+        } else {
+            self.status.set_panes(Some(&local), Some(&remote));
+        }
         if let Some(b) = self.busy.borrow().clone() {
             self.status.set(&b, Tone::Busy);
             return;
@@ -795,33 +828,7 @@ impl Win {
             self.status.set(&e, Tone::Error);
             return;
         }
-        let pane = self.active_pane();
-        if !pane.is_connected() {
-            self.status.set(&i18n("Not connected"), Tone::Plain);
-            return;
-        }
-        let place = match pane.side {
-            Side::Local => i18n("This computer"),
-            Side::Remote => self.current_site().map(|s| s.display_name()).unwrap_or_default(),
-        };
-        let (shown, selected, bytes) = pane.counts();
-        let mut text = format!(
-            "{place}: {}",
-            ni18n_f("{n} item", "{n} items", shown, &[("n", &shown.to_string())])
-        );
-        if selected > 0 {
-            text.push_str(", ");
-            text.push_str(&ni18n_f(
-                "{n} selected",
-                "{n} selected",
-                selected as u32,
-                &[("n", &selected.to_string())],
-            ));
-            if bytes > 0 {
-                text.push_str(&format!(" ({})", crate::ui::format_size(bytes)));
-            }
-        }
-        self.status.set(&text, Tone::Plain);
+        self.status.set("", Tone::Plain);
     }
 
     pub fn toast(&self, msg: &str) {
