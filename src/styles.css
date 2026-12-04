@@ -129,13 +129,11 @@ headerbar.main-header {
 }
 
 /* The panes. */
+/* The two pane headers read as one bar: the same ground, and the divider
+   between the panes starts below them (see paned.panes below). */
 .pane-header {
   padding: 4px 6px;
   border-bottom: 1px solid alpha(currentColor, 0.1);
-  background-color: alpha(currentColor, 0.02);
-}
-.file-pane.active-pane .pane-header {
-  background-color: alpha(@accent_bg_color, 0.08);
 }
 .path-crumbs button.crumb {
   padding: 2px 8px;
@@ -143,6 +141,19 @@ headerbar.main-header {
 }
 .path-crumbs button.crumb.current {
   font-weight: 700;
+}
+/* The pane in focus: its folder in the accent color, the other pane's path
+   faded back. */
+.pane-header .path-stack,
+.pane-header .path-crumbs button.crumb {
+  transition: opacity 150ms ease-out, color 150ms ease-out;
+}
+.file-pane:not(.active-pane) .pane-header .path-stack {
+  opacity: 0.55;
+}
+.file-pane.active-pane .path-crumbs button.crumb.current {
+  color: @accent_color;
+  color: var(--accent-color);
 }
 .path-crumbs .crumb-sep {
   margin: 0 1px;
@@ -158,8 +169,20 @@ columnview.file-list > listview > row > cell {
   padding-top: 3px;
   padding-bottom: 3px;
 }
+/* The paned's own handle draws nothing (it is still dragged, GTK widens a
+   thin handle's grip); the line is the remote pane's edge under its header. */
 paned.panes > separator {
-  background-color: alpha(currentColor, 0.15);
+  min-width: 0;
+  box-shadow: none;
+}
+.file-pane:not(.local) > searchbar,
+.file-pane:not(.local) > overlay {
+  border-left: 1px solid alpha(currentColor, 0.15);
+}
+.file-pane:not(.local):dir(rtl) > searchbar,
+.file-pane:not(.local):dir(rtl) > overlay {
+  border-left: none;
+  border-right: 1px solid alpha(currentColor, 0.15);
 }
 
 /* The drawer of transfers and console. */
