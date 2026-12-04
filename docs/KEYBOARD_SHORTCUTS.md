@@ -7,7 +7,7 @@
 | Ctrl+K | Quick Connect |
 | Ctrl+N | Add Site |
 | Ctrl+1 to Ctrl+9 | Show the rail's first to ninth site |
-| Ctrl+D | Disconnect |
+| Ctrl+D | Disconnect the server in the pane in focus |
 | Ctrl+Shift+S | Synchronize |
 
 ## Files

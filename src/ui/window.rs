@@ -58,11 +58,13 @@ pub struct Win {
     left_site: RefCell<Option<String>>,
     /// This computer's folder, kept while the left pane shows a server.
     local_cwd: RefCell<String>,
+    /// The server the left pane showed before this computer came back, for
+    /// its switch button to return to.
+    left_last: RefCell<Option<String>>,
     active: Cell<Side>,
     busy: RefCell<Option<String>>,
     error: RefCell<Option<String>>,
     drag: RefCell<Option<(Side, Vec<Entry>, String)>>,
-    disconnect_btn: gtk::Button,
     sync_btn: gtk::Button,
     transfer_btn: gtk::Button,
     narrow_toggle: adw::ToggleGroup,
@@ -135,13 +137,9 @@ impl Win {
         header.add_css_class("main-header");
         header.set_show_start_title_buttons(false);
         header.set_title_widget(Some(&title_stack));
-        let disconnect_btn = crate::ui::icon_button("network-offline-symbolic", &i18n("Disconnect"));
-        disconnect_btn.set_action_name(Some("win.disconnect"));
-        disconnect_btn.set_visible(false);
         let sync_btn = crate::ui::icon_button("cargo-sync-symbolic", &i18n("Synchronize…"));
         sync_btn.set_action_name(Some("win.synchronize"));
         sync_btn.set_visible(false);
-        header.pack_end(&disconnect_btn);
         header.pack_end(&sync_btn);
         let upload_btn = crate::ui::icon_button("cargo-upload-symbolic", &i18n("Upload or Download Selection"));
         upload_btn.set_action_name(Some("win.transfer"));
@@ -202,11 +200,11 @@ impl Win {
             current: RefCell::new(None),
             left_site: RefCell::new(None),
             local_cwd: RefCell::new(String::new()),
+            left_last: RefCell::new(None),
             active: Cell::new(Side::Remote),
             busy: RefCell::new(None),
             error: RefCell::new(None),
             drag: RefCell::new(None),
-            disconnect_btn,
             sync_btn,
             transfer_btn: upload_btn.clone(),
             narrow_toggle,

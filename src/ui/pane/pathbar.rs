@@ -16,8 +16,12 @@ pub struct PathBar {
     pub forward: gtk::Button,
     pub refresh: gtk::Button,
     pub menu: gtk::MenuButton,
-    /// Back to this computer, on the left pane while it shows a server.
-    pub computer: gtk::Button,
+    /// On the left pane: back to this computer while it shows a server,
+    /// and back to that server while it shows this computer. The window
+    /// sets its icon and tooltip.
+    pub switch: gtk::Button,
+    /// Disconnects the server the pane shows.
+    pub disconnect: gtk::Button,
     stack: gtk::Stack,
     crumbs: gtk::Box,
     scroller: gtk::ScrolledWindow,
@@ -39,10 +43,10 @@ impl PathBar {
         nav.append(&back);
         nav.append(&forward);
         root.append(&nav);
-        let computer = icon_button("computer-symbolic", &i18n("Show This Computer"));
-        computer.set_action_name(Some("win.show-local"));
-        computer.set_visible(false);
-        root.append(&computer);
+        let switch = icon_button("computer-symbolic", &i18n("Show This Computer"));
+        switch.set_action_name(Some("win.switch-left"));
+        switch.set_visible(false);
+        root.append(&switch);
 
         let crumbs = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         crumbs.add_css_class("path-crumbs");
@@ -61,6 +65,10 @@ impl PathBar {
         stack.add_css_class("path-stack");
         root.append(&stack);
 
+        // Eject, as Files disconnects a server in its sidebar.
+        let disconnect = icon_button("media-eject-symbolic", &i18n("Disconnect"));
+        disconnect.set_visible(false);
+        root.append(&disconnect);
         let refresh = icon_button("view-refresh-symbolic", &i18n("Reload"));
         root.append(&refresh);
         let menu = gtk::MenuButton::new();
@@ -75,7 +83,8 @@ impl PathBar {
             forward,
             refresh,
             menu,
-            computer,
+            switch,
+            disconnect,
             stack,
             crumbs,
             scroller,

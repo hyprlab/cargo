@@ -115,7 +115,10 @@ impl Win {
             return;
         }
         self.remember_folder(Side::Local);
-        *self.left_site.borrow_mut() = None;
+        let was = self.left_site.borrow_mut().take();
+        if was.is_some() {
+            *self.left_last.borrow_mut() = was;
+        }
         let remembered = self.local_cwd.borrow().clone();
         let path = [remembered, crate::config::get().last_local_path]
             .into_iter()
@@ -245,6 +248,11 @@ impl Win {
         self.conns.borrow_mut().remove(id);
         crate::transfer::pool::forget(id);
         self.leave(id);
+        // Nothing to switch back to on the left any more (leaving the left
+        // pane above remembered it).
+        if self.left_last.borrow().as_deref() == Some(id) {
+            *self.left_last.borrow_mut() = None;
+        }
         self.drop_transient(id);
         self.update_title();
         self.rebuild_rail();
@@ -273,13 +281,48 @@ impl Win {
                     _ => format!("{} · {}", site.address(), site.protocol.label()),
                 };
                 self.title.set_subtitle(&sub);
-                self.disconnect_btn.set_visible(state.is_some());
             }
             None => {
                 self.title.set_title(crate::APP_NAME);
                 self.title.set_subtitle(&i18n("Not connected"));
-                self.disconnect_btn.set_visible(false);
             }
+        }
+        self.update_pane_buttons();
+    }
+
+    /// Show this computer on the left when it shows a server, else the
+    /// server it showed last, while that one is still connected.
+    pub fn switch_left(self: &Rc<Self>) {
+        if self.left_site.borrow().is_some() {
+            self.show_local();
+        } else if let Some(id) = self.left_return() {
+            self.open_site(&id, Side::Local);
+        }
+    }
+
+    /// The server the left pane can switch back to: the last one it
+    /// showed, while it is connected and still a site.
+    fn left_return(&self) -> Option<String> {
+        let id = self.left_last.borrow().clone()?;
+        (self.conns.borrow().contains_key(&id) && self.site(&id).is_some()).then_some(id)
+    }
+
+    /// Each pane's Disconnect, and the left pane's switch.
+    fn update_pane_buttons(&self) {
+        for side in [Side::Local, Side::Remote] {
+            // Shown while connecting or failed too, to give up on it.
+            let has_site = self.site_on(side).is_some_and(|id| self.conns.borrow().contains_key(&id));
+            let switch = match side {
+                Side::Remote => None,
+                Side::Local if self.left_site.borrow().is_some() => {
+                    Some(("computer-symbolic".to_string(), i18n("Show This Computer")))
+                }
+                Side::Local => self.left_return().and_then(|id| self.site(&id)).map(|s| {
+                    ("cargo-server-symbolic".to_string(), i18n_f("Show {site}", &[("site", &s.display_name())]))
+                }),
+            };
+            self.pane(side)
+                .set_server_buttons(switch.as_ref().map(|(i, t)| (i.as_str(), t.as_str())), has_site);
         }
     }
 

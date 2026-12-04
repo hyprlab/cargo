@@ -64,7 +64,13 @@ pub fn arm(win: &Rc<Win>) {
     if let Ok(action) = std::env::var("CARGO_FTP_SHOWCASE_ACTION") {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
-            gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None);
+            // "name:target" passes a string target.
+            match action.split_once(':') {
+                Some((name, target)) => {
+                    gtk::prelude::ActionGroupExt::activate_action(&w.window, name, Some(&target.to_variant()))
+                }
+                None => gtk::prelude::ActionGroupExt::activate_action(&w.window, &action, None),
+            }
         });
     }
     // CARGO_FTP_SHOWCASE_LEFT=<site id>: that site in the left pane.

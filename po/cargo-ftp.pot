@@ -1039,6 +1039,9 @@ msgstr ""
 msgid "Show This Computer"
 msgstr ""
 
+msgid "Disconnect"
+msgstr ""
+
 msgid "Reload"
 msgstr ""
 
@@ -1375,9 +1378,6 @@ msgstr ""
 msgid "An address such as sftp://me@example.com fills in the rest."
 msgstr ""
 
-msgid "Disconnect"
-msgstr ""
-
 msgid "Show in Console"
 msgstr ""
 
@@ -1561,6 +1561,9 @@ msgid "Could not connect to {site}: {reason}"
 msgstr ""
 
 msgid "Reconnecting…"
+msgstr ""
+
+msgid "Show {site}"
 msgstr ""
 
 msgid "Copy to {site}"

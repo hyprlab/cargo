@@ -52,7 +52,12 @@ side, files copy from one to the other the same ways they upload and
 download. Each file is read from one server and written to the other at the
 same time, so nothing is stored on this computer, but every byte passes
 through it. The computer button in the left pane's path bar puts this
-computer back. Synchronize needs this computer on the left.
+computer back; while that server stays connected, the same button returns to
+it. Synchronize needs this computer on the left.
+
+Each pane showing a server has an eject button in its path bar that
+disconnects that server. Ctrl+D disconnects the server in the pane in
+focus.
 
 ### A key the server does not know yet
 

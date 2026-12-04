@@ -42,6 +42,21 @@ pub fn install(win: &Rc<Win>) {
     });
     win.window.add_action(&a);
     add(win, "show-local", |w| w.show_local());
+    add(win, "switch-left", |w| w.switch_left());
+    let a = gio::SimpleAction::new("disconnect-side", Some(glib::VariantTy::STRING));
+    let me = Rc::downgrade(win);
+    a.connect_activate(move |_, v| {
+        let side = match v.and_then(|v| v.get::<String>()).as_deref() {
+            Some("local") => Side::Local,
+            _ => Side::Remote,
+        };
+        if let Some(me) = me.upgrade() {
+            if let Some(id) = me.site_on(side) {
+                me.disconnect(&id);
+            }
+        }
+    });
+    win.window.add_action(&a);
     add(win, "disconnect", |w| {
         if let Some(s) = w.focus_site() {
             w.disconnect(&s.id);

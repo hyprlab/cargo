@@ -172,6 +172,9 @@ impl Pane {
             shown_dir: RefCell::new(String::new()),
         });
         pane.wire();
+        let target = if side == Side::Local { "local" } else { "remote" };
+        pane.pathbar.disconnect.set_action_name(Some("win.disconnect-side"));
+        pane.pathbar.disconnect.set_action_target_value(Some(&target.to_variant()));
         if side == Side::Remote {
             pane.show_disconnected();
         }
@@ -272,11 +275,26 @@ impl Pane {
         }
     }
 
+    /// The path bar's server buttons, as the window sees them: the left
+    /// pane's switch between this computer and a server (its icon and
+    /// tooltip, or None to hide it), and Disconnect.
+    pub fn set_server_buttons(&self, switch: Option<(&str, &str)>, disconnect: bool) {
+        let b = &self.pathbar.switch;
+        match switch {
+            Some((icon, tip)) => {
+                b.set_icon_name(icon);
+                b.set_tooltip_text(Some(tip));
+                b.set_visible(true);
+            }
+            None => b.set_visible(false),
+        }
+        self.pathbar.disconnect.set_visible(disconnect);
+    }
+
     /// Fit the path bar and its menu to what the pane shows now.
     fn follow_source(&self) {
         let local = self.is_local();
         self.pathbar.set_local(local);
-        self.pathbar.computer.set_visible(self.side == Side::Local && !local);
         self.pathbar.menu.set_menu_model(Some(&menu::folder_menu(local)));
     }
 
