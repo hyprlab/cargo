@@ -81,13 +81,15 @@ menubutton.rail-menu > button {
   background-color: alpha(currentColor, 0.14);
 }
 
-/* The connection's dot on a circle's corner, ringed in the rail's ground. */
+/* The connection's dot on a circle's corner, ringed in the rail's ground.
+   The ring is a shadow under the dot, not a border: a border's outer edge
+   and the background under it are smoothed separately on the same curve,
+   which leaves a fringe of the dot's color outside the ring. */
 .rail-dot {
   min-width: 10px;
   min-height: 10px;
-  border-radius: 7px;
-  margin: 0 -2px -2px 0;
-  border: 2px solid @sidebar_bg_color;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px @sidebar_bg_color;
 }
 /* GNOME's palette green 3: the success color is a deep green in light
    mode, too dark on a small dot. */
