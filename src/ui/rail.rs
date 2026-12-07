@@ -185,10 +185,9 @@ impl Rail {
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_vexpand(true);
         scroller.set_hscrollbar_policy(gtk::PolicyType::Never);
-        let (with_line, line) = dnd::with_drop_line(&list);
         let ids = model.sites.iter().map(|s| s.id.clone()).collect();
-        dnd::drop_target(&list, &line, &scroller, site_rows, ids, self.on_event.clone());
-        scroller.set_child(Some(&with_line));
+        dnd::drop_target(&list, &scroller, site_rows, ids, self.on_event.clone());
+        scroller.set_child(Some(&list));
         self.root.append(&scroller);
 
         // The foot: Transfers and Console, then Settings under its own rule.

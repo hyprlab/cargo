@@ -1,14 +1,16 @@
-//! Reordering the rail's sites by dragging their circles. One drop target
-//! covers the whole list and finds the gap from the pointer, and an accent
-//! line drawn over the list shows where the site will land.
+//! Reordering the rail's sites by dragging their circles. The dragged
+//! site's slot empties, and as the pointer moves along the rail the circles
+//! between that slot and the one under the pointer slide over to open a gap
+//! there, so the rail shows the order a drop will leave. One drop target
+//! covers the whole list and finds the gap from the pointer.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
 
-use super::{RailEvent, CIRCLE};
+use super::RailEvent;
 
 /// What a site's drag carries: this marker, a tab, and the site's id.
 const SITE_DRAG: &str = "cargo:site\t";
@@ -18,8 +20,24 @@ const SITE_DRAG: &str = "cargo:site\t";
 const EDGE: f64 = 32.0;
 const STEP: f64 = 8.0;
 
+thread_local! {
+    /// The site being dragged, and its row: a rebuild mid-drag (a
+    /// connection changing state) hands the new row over, so its slot stays
+    /// empty until the drag ends.
+    static DRAGGED: RefCell<Option<(String, glib::WeakRef<gtk::ListBoxRow>)>> = const { RefCell::new(None) };
+    /// The slide's distance, one slot, which is only known once the rail
+    /// is laid out.
+    static SHIFT_CSS: OnceCell<(gtk::CssProvider, Cell<i32>)> = const { OnceCell::new() };
+}
+
 /// Let a site's row be picked up by its circle.
 pub(super) fn drag_source(row: &gtk::ListBoxRow, id: &str) {
+    DRAGGED.with_borrow_mut(|d| {
+        if let Some((_, r)) = d.as_mut().filter(|(dragged, _)| dragged == id) {
+            row.add_css_class("rail-dragged");
+            *r = row.downgrade();
+        }
+    });
     let drag = gtk::DragSource::new();
     drag.set_actions(gdk::DragAction::MOVE);
     let payload = format!("{SITE_DRAG}{id}");
@@ -35,34 +53,30 @@ pub(super) fn drag_source(row: &gtk::ListBoxRow, id: &str) {
         }
         Some(gdk::ContentProvider::for_value(&payload.to_value()))
     });
-    let r = row.downgrade();
-    drag.connect_drag_begin(move |_, _| {
-        if let Some(row) = r.upgrade() {
-            row.add_css_class("rail-dragged");
-        }
+    let (r, id) = (row.downgrade(), id.to_string());
+    drag.connect_drag_begin(move |_, drag| {
+        let Some(row) = r.upgrade() else { return };
+        row.add_css_class("rail-dragged");
+        DRAGGED.with_borrow_mut(|d| *d = Some((id.clone(), row.downgrade())));
+        // The drag's own word too: a rebuild mid-drag drops this source,
+        // and its drag-end with it.
+        drag.connect_cancel(|_, _| end_drag());
+        drag.connect_dnd_finished(|_| end_drag());
     });
-    let r = row.downgrade();
-    drag.connect_drag_end(move |_, _, _| {
-        if let Some(row) = r.upgrade() {
-            row.remove_css_class("rail-dragged");
-        }
-    });
+    drag.connect_drag_end(|_, _, _| end_drag());
     row.add_controller(drag);
 }
 
-/// The list with the insertion line over it, taking up no room of its own.
-pub(super) fn with_drop_line(list: &gtk::ListBox) -> (gtk::Overlay, gtk::Box) {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    line.add_css_class("rail-drop-line");
-    line.set_halign(gtk::Align::Center);
-    line.set_valign(gtk::Align::Start);
-    line.set_size_request(CIRCLE, 2);
-    line.set_can_target(false);
-    line.set_visible(false);
-    let overlay = gtk::Overlay::new();
-    overlay.set_child(Some(list));
-    overlay.add_overlay(&line);
-    (overlay, line)
+/// Show the dragged site's circle again. After any move the drop asked for:
+/// the rail is rebuilt first, and the circle comes back in its new slot.
+fn end_drag() {
+    glib::idle_add_local_once(|| {
+        if let Some((_, row)) = DRAGGED.take() {
+            if let Some(row) = row.upgrade() {
+                row.remove_css_class("rail-dragged");
+            }
+        }
+    });
 }
 
 /// Take site drags on `list`, whose `rows` show the sites `ids` in order,
@@ -70,7 +84,6 @@ pub(super) fn with_drop_line(list: &gtk::ListBox) -> (gtk::Overlay, gtk::Box) {
 /// is near its top or bottom edge.
 pub(super) fn drop_target(
     list: &gtk::ListBox,
-    line: &gtk::Box,
     scroller: &gtk::ScrolledWindow,
     rows: Vec<gtk::ListBoxRow>,
     ids: Vec<String>,
@@ -82,77 +95,119 @@ pub(super) fn drop_target(
     list.add_css_class("rail-drop-list");
     let rows = Rc::new(rows);
     let ids = Rc::new(ids);
+    // The rows' middles where they rest, taken before anything slides: the
+    // gap is found from these, so a row sliding under the pointer does not
+    // move the gap back.
+    let middles: Rc<RefCell<Option<Vec<f64>>>> = Rc::default();
 
     // The dragged site's place, and the gap at `y` it would move to.
     let aim = {
-        let rows = rows.clone();
-        let ids = ids.clone();
+        let (rows, ids) = (rows.clone(), ids.clone());
         move |t: &gtk::DropTarget, list: &gtk::Widget, y: f64| -> Option<(usize, usize)> {
             let payload = t.value()?.get::<String>().ok()?;
             let id = payload.strip_prefix(SITE_DRAG)?;
             let from = ids.iter().position(|i| i == id)?;
-            let gap = rows
-                .iter()
-                .filter_map(|r| r.compute_bounds(list))
-                .take_while(|b| y > f64::from(b.y() + b.height() / 2.0))
-                .count();
+            let mut middles = middles.borrow_mut();
+            if middles.is_none() {
+                let bounds: Vec<_> = rows.iter().filter_map(|r| r.compute_bounds(list)).collect();
+                if let [a, b, ..] = bounds.as_slice() {
+                    set_slot((b.y() - a.y()).round() as i32);
+                }
+                *middles = Some(bounds.iter().map(|b| f64::from(b.y() + b.height() / 2.0)).collect());
+            }
+            let gap = middles.as_ref()?.iter().take_while(|&&m| y > m).count();
             Some((from, gap))
         }
     };
     let scroll = Scroll::new(scroller);
 
-    let (a, l, r, s) = (aim.clone(), line.clone(), rows.clone(), scroll.clone());
+    let (a, r, s) = (aim.clone(), rows.clone(), scroll.clone());
     drop.connect_motion(move |t, _, y| {
         let Some(list) = t.widget() else { return gdk::DragAction::empty() };
         let Some((from, gap)) = a(t, &list, y) else {
-            l.set_visible(false);
+            slide(&r, None);
             s.set(0.0);
             return gdk::DragAction::empty();
         };
         s.follow(&list, y);
-        // A gap either side of the site itself leaves it where it is.
-        match gap_y(&r, &list, gap).filter(|_| gap != from && gap != from + 1) {
-            Some(ly) => {
-                l.set_margin_top((ly - 1.0).max(0.0) as i32);
-                l.set_visible(true);
-            }
-            None => l.set_visible(false),
-        }
+        slide(&r, Some((from, gap)));
         gdk::DragAction::MOVE
     });
-    let (l, s) = (line.clone(), scroll.clone());
+    let (r, s) = (rows.clone(), scroll.clone());
     drop.connect_leave(move |_| {
-        l.set_visible(false);
+        slide(&r, None);
         s.set(0.0);
     });
-    let l = line.clone();
     drop.connect_drop(move |t, _, _, y| {
-        l.set_visible(false);
         scroll.set(0.0);
         let Some(list) = t.widget() else { return false };
         let Some((from, gap)) = aim(t, &list, y) else { return false };
-        if gap != from && gap != from + 1 {
-            // Asked for once GTK is done with the drop: the move rebuilds
-            // the rail, this target and its list with it.
-            let (cb, id) = (on_event.clone(), ids[from].clone());
-            glib::idle_add_local_once(move || cb(RailEvent::Reorder(id, gap)));
+        if gap == from || gap == from + 1 {
+            return true;
         }
+        // Asked for once GTK is done with the drop: the move rebuilds the
+        // rail, this target and its list with it. The rows stay slid till
+        // then, already showing the new order.
+        let (cb, id) = (on_event.clone(), ids[from].clone());
+        glib::idle_add_local_once(move || cb(RailEvent::Reorder(id, gap)));
         true
     });
     list.add_controller(drop);
 }
 
-/// Where the line for `gap` goes, in the list's coordinates: midway
-/// between the rows either side, or just outside the first or last.
-fn gap_y(rows: &[gtk::ListBoxRow], list: &gtk::Widget, gap: usize) -> Option<f64> {
-    let bounds = |i: usize| rows.get(i).and_then(|r| r.compute_bounds(list));
-    let y = match (gap.checked_sub(1).and_then(bounds), bounds(gap)) {
-        (Some(u), Some(l)) => (u.y() + u.height() + l.y()) / 2.0,
-        (Some(u), None) => u.y() + u.height() + 2.0,
-        (None, Some(l)) => l.y() - 2.0,
-        (None, None) => return None,
-    };
-    Some(f64::from(y))
+/// Which way row `i` slides while the site at `from` is aimed at `gap`:
+/// up (-1) or down (1) a slot to make room, or not at all.
+fn shift(i: usize, from: usize, gap: usize) -> i32 {
+    let to = if gap > from { gap - 1 } else { gap };
+    if from < i && i <= to {
+        -1
+    } else if to <= i && i < from {
+        1
+    } else {
+        0
+    }
+}
+
+/// Slide the rows to open the gap `aim` (from, gap) asks for, or back to
+/// rest. The slide itself is a CSS transition (styles.css).
+fn slide(rows: &[gtk::ListBoxRow], aim: Option<(usize, usize)>) {
+    for (i, row) in rows.iter().enumerate() {
+        let way = aim.map_or(0, |(from, gap)| shift(i, from, gap));
+        for (class, on) in [("rail-shift-up", way < 0), ("rail-shift-down", way > 0)] {
+            if on {
+                row.add_css_class(class);
+            } else {
+                row.remove_css_class(class);
+            }
+        }
+    }
+}
+
+/// Make a slide one slot, `px` tall: the rows' own height and the space
+/// between them, as the theme and the text scale lay them out.
+fn set_slot(px: i32) {
+    if px <= 0 {
+        return;
+    }
+    SHIFT_CSS.with(|cell| {
+        let (provider, current) = cell.get_or_init(|| {
+            let provider = gtk::CssProvider::new();
+            if let Some(display) = gdk::Display::default() {
+                gtk::style_context_add_provider_for_display(
+                    &display,
+                    &provider,
+                    gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+                );
+            }
+            (provider, Cell::new(0))
+        });
+        if current.replace(px) != px {
+            provider.load_from_string(&format!(
+                ".account-rail-list > row.rail-shift-up {{ transform: translateY(-{px}px); }}\n\
+                 .account-rail-list > row.rail-shift-down {{ transform: translateY({px}px); }}"
+            ));
+        }
+    });
 }
 
 /// Scrolling the rail while a drag rests near its top or bottom edge,
@@ -211,5 +266,24 @@ impl Scroll {
             glib::ControlFlow::Continue
         });
         *self.tick.borrow_mut() = Some(id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shift;
+
+    #[test]
+    fn rows_make_room() {
+        let ways = |from, gap| (0..5).map(|i| shift(i, from, gap)).collect::<Vec<_>>();
+        // Down from the first slot to the gap before the fourth.
+        assert_eq!(ways(0, 3), [0, -1, -1, 0, 0]);
+        // Down to the end.
+        assert_eq!(ways(1, 5), [0, 0, -1, -1, -1]);
+        // Up from the fourth to the top.
+        assert_eq!(ways(3, 0), [1, 1, 1, 0, 0]);
+        // Either side of itself: nothing moves.
+        assert_eq!(ways(2, 2), [0; 5]);
+        assert_eq!(ways(2, 3), [0; 5]);
     }
 }

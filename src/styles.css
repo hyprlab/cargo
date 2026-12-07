@@ -115,16 +115,16 @@ menubutton.rail-menu > button {
   margin: -6px -10px 0 0;
 }
 
-/* Dragging a site along the rail: its circle fades where it was, and an
-   accent line marks the gap it will land in (src/ui/rail/dnd.rs). The list
-   takes the drop as a whole, so GTK's drop outline round it is dropped. */
-.account-rail-list > row.rail-dragged > overlay {
-  opacity: 0.35;
+/* Dragging a site along the rail (src/ui/rail/dnd.rs): its slot empties,
+   and the circles between it and the pointer slide a slot over to open the
+   gap it will land in. The slide's distance, one slot, is set in code once
+   the rail is laid out. The list takes the drop as a whole, so GTK's drop
+   outline round it is dropped. */
+.account-rail-list > row.account-rail-row {
+  transition: transform 250ms cubic-bezier(0.33, 1, 0.68, 1);
 }
-.rail-drop-line {
-  background-color: @accent_color;
-  border-radius: 1px;
-  min-height: 2px;
+.account-rail-list > row.rail-dragged > overlay {
+  opacity: 0;
 }
 .account-rail-list.rail-drop-list:drop(active) {
   box-shadow: none;
