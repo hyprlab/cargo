@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1-beta.1
+
+- Fixed: the ring around Add Site in the rail showed bright ticks at its four
+  compass points at a fractional scale. It is drawn as an outline now, not an
+  inset shadow.
+- Fixed: the app icon looked small beside other apps on the dock. The artwork
+  is drawn 10% larger in every size, the beta's included.
+
 ## 1.0.0
 
 The first stable release, the same app as 1.0.0-beta.3. It installs as

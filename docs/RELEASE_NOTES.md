@@ -1,5 +1,12 @@
 # Release notes
 
+## What's new in 1.0.1-beta.1
+
+### Fixes:
+
+- seams in the Add Site ring at a fractional scale
+- an app icon smaller than its neighbors on the dock
+
 ## What's new in 1.0.0
 
 ### New features:
