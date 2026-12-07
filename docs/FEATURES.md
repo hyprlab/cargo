@@ -21,7 +21,8 @@
   initials, an emoji or a picture. One click connects, or shows the site when it is connected
   already. Right-click a circle to disconnect, edit, duplicate, reorder or
   remove it, open it on the left or right pane, show its lines in the
-  console, or (for SFTP) open an SSH session in the terminal. Quick Connect, Transfers, Console and Settings sit in the rail
+  console, or (for SFTP) open an SSH session in the terminal. Drag a circle
+  to move it along the rail. Quick Connect, Transfers, Console and Settings sit in the rail
   too.
 - Two panes: this computer on the left, the server on the right. A second
   server can take the left pane, to copy between two servers. Columns for

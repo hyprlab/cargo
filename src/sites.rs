@@ -157,6 +157,17 @@ pub fn expand_home(p: &str) -> String {
     }
 }
 
+/// Move the item at `from` into the gap before `gap` (the length for the
+/// end), as a drag between two others lands it. False when it stays put.
+pub fn move_to_gap<T>(items: &mut Vec<T>, from: usize, gap: usize) -> bool {
+    if from >= items.len() || gap > items.len() || gap == from || gap == from + 1 {
+        return false;
+    }
+    let item = items.remove(from);
+    items.insert(if gap > from { gap - 1 } else { gap }, item);
+    true
+}
+
 pub fn new_id() -> String {
     use std::sync::atomic::{AtomicU32, Ordering};
     static N: AtomicU32 = AtomicU32::new(0);
@@ -223,6 +234,22 @@ mod tests {
         assert_eq!(s.address(), "jo@example.com:2222");
         let t = Site { host: "files.example.org".into(), ..Site::default() };
         assert_eq!(t.initials(), "FI");
+    }
+
+    #[test]
+    fn moves_to_a_gap() {
+        let moved = |from, gap| {
+            let mut v = vec!['a', 'b', 'c', 'd'];
+            let changed = move_to_gap(&mut v, from, gap);
+            (changed, v.into_iter().collect::<String>())
+        };
+        assert_eq!(moved(0, 2), (true, "bacd".into()));
+        assert_eq!(moved(0, 4), (true, "bcda".into()));
+        assert_eq!(moved(3, 0), (true, "dabc".into()));
+        assert_eq!(moved(2, 1), (true, "acbd".into()));
+        assert_eq!(moved(1, 1), (false, "abcd".into()));
+        assert_eq!(moved(1, 2), (false, "abcd".into()));
+        assert_eq!(moved(1, 5), (false, "abcd".into()));
     }
 
     #[test]

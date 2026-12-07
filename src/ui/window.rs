@@ -503,6 +503,7 @@ impl Win {
             RailEvent::Duplicate(id) => self.duplicate_site(&id),
             RailEvent::MoveUp(id) => self.move_site(&id, -1),
             RailEvent::MoveDown(id) => self.move_site(&id, 1),
+            RailEvent::Reorder(id, gap) => self.reorder_site(&id, gap),
             RailEvent::Remove(id) => self.remove_site_confirm(&id),
             RailEvent::Save(id) => self.save_transient(&id),
             RailEvent::Terminal(id) => self.open_terminal(&id),

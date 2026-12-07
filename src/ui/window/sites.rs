@@ -119,6 +119,20 @@ impl Win {
         self.sites_changed();
     }
 
+    /// Move a site to the gap before the site at `gap`, or to the end.
+    pub fn reorder_site(&self, id: &str, gap: usize) {
+        let moved = {
+            let mut sites = self.sites.borrow_mut();
+            sites
+                .iter()
+                .position(|s| s.id == id)
+                .is_some_and(|from| crate::sites::move_to_gap(&mut sites, from, gap))
+        };
+        if moved {
+            self.sites_changed();
+        }
+    }
+
     pub fn remove_site_confirm(self: &Rc<Self>, id: &str) {
         let Some(site) = self.site(id) else { return };
         let me = self.clone();

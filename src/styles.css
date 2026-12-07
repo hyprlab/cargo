@@ -115,6 +115,21 @@ menubutton.rail-menu > button {
   margin: -6px -10px 0 0;
 }
 
+/* Dragging a site along the rail: its circle fades where it was, and an
+   accent line marks the gap it will land in (src/ui/rail/dnd.rs). The list
+   takes the drop as a whole, so GTK's drop outline round it is dropped. */
+.account-rail-list > row.rail-dragged > overlay {
+  opacity: 0.35;
+}
+.rail-drop-line {
+  background-color: @accent_color;
+  border-radius: 1px;
+  min-height: 2px;
+}
+.account-rail-list.rail-drop-list:drop(active) {
+  box-shadow: none;
+}
+
 .rail-rule {
   min-height: 1px;
   margin: 4px 12px 0 12px;

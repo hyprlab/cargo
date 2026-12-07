@@ -17,6 +17,8 @@ use gtk::{gdk, gio, glib};
 use crate::i18n::i18n;
 use crate::session::SessionState;
 
+mod dnd;
+
 /// The strip's width.
 pub const RAIL_WIDTH: i32 = 64;
 /// The circles' size.
@@ -37,6 +39,9 @@ pub enum RailEvent {
     Duplicate(String),
     MoveUp(String),
     MoveDown(String),
+    /// A site dragged to the gap before the site at this index (the
+    /// count of sites for the end).
+    Reorder(String, usize),
     Remove(String),
     /// Keep a Quick Connect session as a site.
     Save(String),
@@ -138,6 +143,7 @@ impl Rail {
         list.append(&quick);
         let mut rows: Vec<(gtk::ListBoxRow, RailEvent)> = vec![(quick, RailEvent::QuickConnect)];
         let mut first_site: Option<gtk::ListBoxRow> = None;
+        let mut site_rows = Vec::new();
         for s in &model.sites {
             let circle = site_circle(s, model.status_dots);
             let tip = if s.address.is_empty() || s.address == s.name {
@@ -150,6 +156,8 @@ impl Rail {
                 mark_picked(&row);
             }
             attach_menu(&row, s);
+            dnd::drag_source(&row, &s.id);
+            site_rows.push(row.clone());
             list.append(&row);
             first_site.get_or_insert_with(|| row.clone());
             rows.push((row, RailEvent::Pick(s.id.clone())));
@@ -177,7 +185,10 @@ impl Rail {
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_vexpand(true);
         scroller.set_hscrollbar_policy(gtk::PolicyType::Never);
-        scroller.set_child(Some(&list));
+        let (with_line, line) = dnd::with_drop_line(&list);
+        let ids = model.sites.iter().map(|s| s.id.clone()).collect();
+        dnd::drop_target(&list, &line, &scroller, site_rows, ids, self.on_event.clone());
+        scroller.set_child(Some(&with_line));
         self.root.append(&scroller);
 
         // The foot: Transfers and Console, then Settings under its own rule.

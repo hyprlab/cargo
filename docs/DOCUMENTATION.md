@@ -19,6 +19,10 @@ from the wheel at the end of the row, and an emoji or a picture to show in
 place of the initials. On a light color the initials turn dark. A picture is copied into Cargo's settings folder,
 cropped square, so moving or deleting the original changes nothing.
 
+The rail keeps the sites in the order they are added, and Ctrl+1 to Ctrl+9
+follow it. Drag a circle up or down the rail to move it; an accent line shows
+where it lands. **Move Up** and **Move Down** in its menu do the same.
+
 **Test Connection** at the foot of the editor connects with what is filled in
 and says where the server starts, or why it failed.
 
