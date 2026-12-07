@@ -79,14 +79,16 @@ connection is shown as a warning. Trusted keys and certificates are listed in
 
 ## Moving files
 
-- Drag files from one pane to the other, or in from Files.
+- Drag files from one pane to the other, or in from Files. Dropped on a
+  folder, they go into that folder.
 - Select files and press Ctrl+U, or use the arrow button at the top left: it
   sends the selection of the pane in focus to the other pane, as an upload,
   a download or a copy between two servers.
 - Double-clicking a file on the server downloads it; **Settings → General**
   can make it open in the editor instead.
 
-Transfers go to the folder shown in the other pane. Each transfer is a row in
+Transfers go to the folder shown in the other pane, unless they were dropped
+on a folder. Each transfer is a row in
 **Transfers** (the arrows in the rail, or Ctrl+Shift+T), with its progress,
 speed and time left. A failed or stopped transfer has a button to try again.
 

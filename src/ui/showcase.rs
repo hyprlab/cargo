@@ -116,7 +116,7 @@ pub fn arm(win: &Rc<Win>) {
     if let Ok(paths) = std::env::var("CARGO_FTP_SHOWCASE_UPLOAD") {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(2000), move || {
-            w.upload_paths(crate::ui::pane::Side::Remote, paths.split(':').map(std::path::PathBuf::from).collect());
+            w.upload_paths(crate::ui::pane::Side::Remote, paths.split(':').map(std::path::PathBuf::from).collect(), None);
         });
     }
     // CARGO_FTP_SHOWCASE_EMOJI=<open s>,<close s>: open the emoji picker,

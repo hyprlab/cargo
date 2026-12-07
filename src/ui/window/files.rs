@@ -14,13 +14,14 @@ use crate::ui::pane::Side;
 
 impl Win {
     /// Copy `entries`, from the folder `from_dir` of the pane `from`, into
-    /// the other pane's folder: an upload, a download, or a copy from one
-    /// server to the other.
-    fn copy_entries(self: &Rc<Self>, from: Side, entries: &[Entry], from_dir: &str) {
+    /// the other pane's folder `into`, or the one it shows: an upload, a
+    /// download, or a copy from one server to the other.
+    fn copy_entries(self: &Rc<Self>, from: Side, entries: &[Entry], from_dir: &str, into: Option<String>) {
         if entries.is_empty() {
             return;
         }
         let (src, dst) = (self.pane(from), self.pane(from.other()));
+        let into = into.unwrap_or_else(|| dst.shown_dir());
         let site = |id: Option<String>| id.and_then(|id| self.site(&id));
         let req = match (src.is_local(), site(src.site_id()), dst.is_local(), site(dst.site_id())) {
             (true, _, _, Some(to)) => {
@@ -28,7 +29,7 @@ impl Win {
                     .iter()
                     .map(|e| Item {
                         local: std::path::Path::new(from_dir).join(&e.name),
-                        remote: dst.path_of(&e.name),
+                        remote: crate::remote::path::join(&into, &e.name),
                         is_dir: e.is_dir,
                     })
                     .collect();
@@ -38,7 +39,7 @@ impl Win {
                 let items = entries
                     .iter()
                     .map(|e| Item {
-                        local: std::path::PathBuf::from(dst.path_of(&e.name)),
+                        local: std::path::Path::new(&into).join(&e.name),
                         remote: crate::remote::path::join(from_dir, &e.name),
                         is_dir: e.is_dir,
                     })
@@ -50,7 +51,7 @@ impl Win {
                     .iter()
                     .map(|e| RelayItem {
                         from: crate::remote::path::join(from_dir, &e.name),
-                        to: dst.path_of(&e.name),
+                        to: crate::remote::path::join(&into, &e.name),
                         is_dir: e.is_dir,
                     })
                     .collect();
@@ -65,18 +66,20 @@ impl Win {
     pub fn transfer_selection(self: &Rc<Self>, side: Side) {
         let pane = self.pane(side);
         let sel = pane.selected();
-        self.copy_entries(side, &sel, &pane.shown_dir());
+        self.copy_entries(side, &sel, &pane.shown_dir(), None);
     }
 
-    /// Upload files dropped on a server pane.
-    pub fn upload_paths(self: &Rc<Self>, side: Side, paths: Vec<std::path::PathBuf>) {
+    /// Upload files dropped on a server pane, into its folder `into` or the
+    /// one it shows.
+    pub fn upload_paths(self: &Rc<Self>, side: Side, paths: Vec<std::path::PathBuf>, into: Option<String>) {
         let pane = self.pane(side);
         let Some(site) = pane.site_id().and_then(|id| self.site(&id)) else { return };
+        let into = into.unwrap_or_else(|| pane.shown_dir());
         let items: Vec<Item> = paths
             .into_iter()
             .filter_map(|p| {
                 let name = p.file_name()?.to_string_lossy().into_owned();
-                Some(Item { is_dir: p.is_dir(), remote: pane.path_of(&name), local: p })
+                Some(Item { is_dir: p.is_dir(), remote: crate::remote::path::join(&into, &name), local: p })
             })
             .collect();
         if !items.is_empty() {
@@ -89,18 +92,23 @@ impl Win {
         *self.drag.borrow_mut() = Some((side, entries, dir));
     }
 
+    /// The pane a drag inside the window started from.
+    pub fn drag_side(&self) -> Option<Side> {
+        self.drag.borrow().as_ref().map(|(side, _, _)| *side)
+    }
+
     pub fn clear_drag(&self) {
         self.drag.borrow_mut().take();
     }
 
-    /// Copy what was dragged from a server pane into the pane `to`; false
-    /// when it came from that pane.
-    pub fn transfer_drag(self: &Rc<Self>, to: Side) -> bool {
+    /// Copy what was dragged from a server pane into the pane `to`, in its
+    /// folder `into` or the one it shows; false when it came from that pane.
+    pub fn transfer_drag(self: &Rc<Self>, to: Side, into: Option<String>) -> bool {
         let Some((from, entries, dir)) = self.drag.borrow_mut().take() else { return false };
         if from == to {
             return false;
         }
-        self.copy_entries(from, &entries, &dir);
+        self.copy_entries(from, &entries, &dir, into);
         true
     }
 

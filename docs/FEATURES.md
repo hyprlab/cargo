@@ -36,8 +36,8 @@
 
 ## Moving files
 
-- Drag between the panes, drag files in from Files, double-click, or
-  Ctrl+U.
+- Drag between the panes or onto a folder in either, drag files in from
+  Files, double-click, or Ctrl+U.
 - Folders move with everything in them. Several transfers run side by side.
 - Between two servers, files go straight from one to the other, read and
   written at once, without a copy on this computer.

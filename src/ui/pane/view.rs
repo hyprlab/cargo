@@ -71,6 +71,7 @@ fn column(
             let child = setup();
             child.set_hexpand(true);
             context_gestures(&child, item);
+            super::dnd::tag_cell(&child, item);
             item.set_child(Some(&child));
         }
     });

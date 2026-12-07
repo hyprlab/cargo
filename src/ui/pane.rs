@@ -4,6 +4,7 @@
 //! site picked in the rail. Both are the same widget over a [`Source`], and
 //! what a pane does follows what it shows, not where it sits.
 
+mod dnd;
 mod menu;
 mod pathbar;
 mod view;

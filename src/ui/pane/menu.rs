@@ -129,7 +129,7 @@ pub fn install(pane: &Rc<Pane>) {
     pane.view.add_controller(keys);
 
     pane.pathbar.menu.set_menu_model(Some(&folder_menu(pane.side == Side::Local)));
-    install_dnd(pane);
+    super::dnd::install(pane);
 }
 
 /// The path bar's menu; `local` while the pane shows this computer.
@@ -509,67 +509,4 @@ async fn op(source: &Source, op: Op) -> Result<()> {
             .await
         }
     }
-}
-
-/// What a server pane's drag carries.
-const PANE_DRAG: &str = "cargo:pane-selection";
-
-/// Drag the selection to the other pane; drop files from Files onto a
-/// server pane to upload them.
-fn install_dnd(pane: &Rc<Pane>) {
-    let drag = gtk::DragSource::new();
-    drag.set_actions(gdk::DragAction::COPY);
-    let me = Rc::downgrade(pane);
-    drag.connect_prepare(move |_, _, _| {
-        let me = me.upgrade()?;
-        let sel = me.selected();
-        if sel.is_empty() || !me.is_connected() {
-            return None;
-        }
-        let win = me.win.borrow().upgrade()?;
-        win.set_drag(me.side, sel.clone());
-        if me.is_local() {
-            let files: Vec<gio::File> = sel.iter().map(|e| gio::File::for_path(me.path_of(&e.name))).collect();
-            let list = gdk::FileList::from_array(&files);
-            Some(gdk::ContentProvider::for_value(&list.to_value()))
-        } else {
-            // A token: what was dragged is kept in the window (set_drag).
-            Some(gdk::ContentProvider::for_value(&PANE_DRAG.to_value()))
-        }
-    });
-    let me = Rc::downgrade(pane);
-    drag.connect_drag_end(move |_, _, _| {
-        if let Some(win) = me.upgrade().and_then(|p| p.win.borrow().upgrade()) {
-            // After the drop has been handled: a drag that ended anywhere
-            // else leaves nothing behind for the next one.
-            glib::idle_add_local_once(move || win.clear_drag());
-        }
-    });
-    pane.view.add_controller(drag);
-
-    let drop = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY);
-    drop.set_types(&[gdk::FileList::static_type(), glib::Type::STRING]);
-    let me = Rc::downgrade(pane);
-    drop.connect_drop(move |_, value, _, _| {
-        let Some(me) = me.upgrade() else { return false };
-        let Some(win) = me.win.borrow().upgrade() else { return false };
-        if !me.is_connected() {
-            return false;
-        }
-        if let Ok(list) = value.get::<gdk::FileList>() {
-            if me.is_local() {
-                return false;
-            }
-            let paths: Vec<std::path::PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
-            win.upload_paths(me.side, paths);
-            return true;
-        }
-        if let Ok(s) = value.get::<String>() {
-            if s == PANE_DRAG {
-                return win.transfer_drag(me.side);
-            }
-        }
-        false
-    });
-    pane.root.add_controller(drop);
 }
