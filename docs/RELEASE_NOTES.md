@@ -1,5 +1,16 @@
 # Release notes
 
+## What's new in 1.0.0-beta.3
+
+### New features:
+
+- Preview a file with the space bar
+- Drop files on a folder to copy them into it
+
+### Fixes:
+
+- a colored fringe around the connection dot
+
 ## What's new in 1.0.0-beta.2
 
 ### New features:

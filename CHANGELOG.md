@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-beta.3
+
+- Space previews the selected file in Sushi, GNOME's previewer, over D-Bus,
+  as a child of the window on Wayland. A server file is downloaded to the
+  cache first through the transfer queue, and reused while it matches the
+  server's size and date. Up and Down in the preview move the selection, F2
+  and Delete rename and delete. The Flatpak may talk to
+  org.gnome.NautilusPreviewer; the RPM and DEB recommend Sushi.
+- A drag between the panes, or in from Files, lands in the folder row under
+  the pointer, lit while it is, and elsewhere in the folder the pane shows.
+- Fixed: the connection dot's ring showed a colored fringe.
+
 ## 1.0.0-beta.2
 
 - Two servers at once: a site's menu in the rail opens it on the left or the
