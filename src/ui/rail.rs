@@ -272,7 +272,7 @@ fn site_circle(s: &RailSite, dots: bool) -> gtk::Widget {
 }
 
 /// An icon on a disc the circles' size.
-fn icon_circle(icon: &str, class: &str) -> gtk::Box {
+fn icon_circle(icon: &str, class: &str) -> gtk::Widget {
     let circle = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     circle.add_css_class("account-circle");
     circle.add_css_class(class);
@@ -283,7 +283,33 @@ fn icon_circle(icon: &str, class: &str) -> gtk::Box {
     img.set_halign(gtk::Align::Center);
     img.set_valign(gtk::Align::Center);
     circle.append(&img);
-    circle
+    if class == "rail-add" {
+        let ring = gtk::DrawingArea::new();
+        ring.set_hexpand(true);
+        ring.set_vexpand(true);
+        ring.set_can_target(false);
+        ring.set_draw_func(draw_ring);
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(&circle));
+        overlay.add_overlay(&ring);
+        return overlay.upcast();
+    }
+    circle.upcast()
+}
+
+/// The add site circle's ring, drawn as one cairo arc. CSS borders,
+/// outlines and inset shadows on a rounded box are all drawn in slices by
+/// GSK, and at some fractional scales (125%) the seams show as bright ticks
+/// at the four compass points.
+fn draw_ring(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, w: i32, h: i32) {
+    let c = area.color();
+    let (w, h) = (f64::from(w), f64::from(h));
+    let line = 2.0;
+    let r = w.min(h) / 2.0 - line / 2.0;
+    cr.set_source_rgba(f64::from(c.red()), f64::from(c.green()), f64::from(c.blue()), f64::from(c.alpha()) * 0.18);
+    cr.set_line_width(line);
+    cr.arc(w / 2.0, h / 2.0, r, 0.0, std::f64::consts::TAU);
+    let _ = cr.stroke();
 }
 
 /// A count in a pill over an icon's corner.

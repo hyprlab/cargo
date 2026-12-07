@@ -72,13 +72,9 @@ menubutton.rail-menu > button {
 .account-circle.rail-add {
   background-color: alpha(currentColor, 0.08);
 }
-/* The ring is an outline drawn inside the edge, not an inset shadow: an
-   inset shadow on a rounded box is drawn in slices, and at a fractional
-   scale their seams show as bright ticks at the four compass points. */
+/* Its ring is drawn in code (draw_ring in src/ui/rail.rs). */
 .account-circle.rail-add {
   background-color: transparent;
-  outline: 2px solid alpha(currentColor, 0.18);
-  outline-offset: -2px;
 }
 .account-rail-list > row:hover .account-circle.rail-quick,
 .account-rail-list > row:hover .account-circle.rail-add {
