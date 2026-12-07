@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release, the same app as 1.0.0-beta.3. It installs as
+co.hyprlab.Cargo from Flatpak, `cargo-ftp` from the RPM and DEB repositories
+and `Cargo-<arch>.AppImage`, for x86_64 and aarch64, beside the beta, with
+which it shares sites and settings.
+
 ## 1.0.0-beta.3
 
 - Space previews the selected file in Sushi, GNOME's previewer, over D-Bus,

@@ -81,7 +81,7 @@ More in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install
 
-Cargo 1.0 is in beta, for 64-bit Intel/AMD and ARM, as a Flatpak, RPM and DEB
+Cargo is available for 64-bit Intel/AMD and ARM, as a Flatpak, RPM and DEB
 packages, and an AppImage, from [cargo.hyprlab.co](https://cargo.hyprlab.co).
 [docs/INSTALLING.md](docs/INSTALLING.md) has the commands, and
 [docs/BUILDING.md](docs/BUILDING.md) builds it from source.
