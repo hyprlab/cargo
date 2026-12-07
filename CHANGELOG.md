@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2-beta.1
+
+- Fixed: the ring around Add Site in the rail still showed bright ticks at
+  125% scale. GSK draws a CSS outline on a rounded box in slices, as it does
+  an inset shadow, so the ring is now one cairo stroke.
+
 ## 1.0.1
 
 The same app as 1.0.1-beta.1.
