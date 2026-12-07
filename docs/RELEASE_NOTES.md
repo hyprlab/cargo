@@ -1,5 +1,11 @@
 # Release notes
 
+## What's new in 1.0.2
+
+### Fixes:
+
+- seams in the Add Site ring at 125% scale
+
 ## What's new in 1.0.2-beta.1
 
 ### Fixes:

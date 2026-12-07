@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+The same app as 1.0.2-beta.1.
+
+- Fixed: the ring around Add Site in the rail still showed bright ticks at
+  125% scale.
+
 ## 1.0.2-beta.1
 
 - Fixed: the ring around Add Site in the rail still showed bright ticks at

@@ -1,6 +1,6 @@
 [package]
 name = "cargo-ftp"
-version = "1.0.2-beta.1"
+version = "1.0.2"
 edition = "2021"
 description = "A file transfer client for GNOME: FTP, FTPS, SFTP, WebDAV and S3"
 license = "AGPL-3.0-or-later"
