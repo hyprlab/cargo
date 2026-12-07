@@ -14,6 +14,7 @@
 
 | Shortcut | Action |
 | --- | --- |
+| Space | Preview the file in Sushi, or close the preview |
 | Ctrl+U | Upload or download the selection |
 | Ctrl+E | Open in Editor |
 | Ctrl+Shift+N | New Folder |

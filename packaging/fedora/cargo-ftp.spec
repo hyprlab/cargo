@@ -38,6 +38,8 @@ Source0:        %{name}-%{version}-bin.tar
 Requires:       libadwaita%{?_isa} >= 1.7
 # Passwords are kept through the Secret Service D-Bus API.
 Recommends:     gnome-keyring
+# The space bar previews files with Sushi over D-Bus.
+Recommends:     sushi
 
 %description
 Cargo is a file transfer client for the GNOME desktop: FTP, FTPS, SFTP,

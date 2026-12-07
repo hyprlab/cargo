@@ -244,7 +244,7 @@ Architecture: $arch
 Maintainer: Hyprlab <hyprlab@proton.me>
 Installed-Size: $(du -sk --exclude=DEBIAN "$pkg" | cut -f1)
 Depends: $deps
-Recommends: gnome-keyring
+Recommends: gnome-keyring, gnome-sushi
 Homepage: https://cargo.hyprlab.co
 Description: $name, a file transfer client for GNOME
  $lead a file transfer client

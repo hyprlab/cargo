@@ -96,6 +96,14 @@ When a file already exists where it is going, Cargo asks, unless **Settings →
 Transfers → When a File Exists** says otherwise. **Resume** carries on from
 the end of the smaller file.
 
+## Previewing a file
+
+Select a file and press Space to see it in Sushi, the previewer Files uses.
+A file on the server is downloaded first, as a row in **Transfers**. Up and
+Down in the preview move to the file above or below; Space or Escape closes
+it. Sushi is installed with GNOME; elsewhere it is the `sushi` package
+(`gnome-sushi` on Debian and Ubuntu).
+
 ## Editing a file on the server
 
 Right-click a file and pick **Open in Editor** (or press Ctrl+E). It is

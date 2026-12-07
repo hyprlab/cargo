@@ -51,6 +51,8 @@
 
 - New folder, new file, rename, delete, and permissions with an owner, group and others
   grid.
+- Space previews a file in Sushi, the previewer Files uses; a file on the
+  server is downloaded first.
 - Open in Editor: the file opens in the default application (or a command of
   your choosing), and each save is sent back.
 - Synchronize: one direction at a time, compared by date and size, by size,

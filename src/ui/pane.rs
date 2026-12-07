@@ -639,6 +639,25 @@ impl Pane {
         }
     }
 
+    /// Move the selection `step` rows from the first selected one, past
+    /// folders when `files_only`, and return what it lands on.
+    pub fn select_neighbor(&self, step: i64, files_only: bool) -> Option<Entry> {
+        let set = self.selection.selection();
+        let (_, first) = gtk::BitsetIter::init_first(&set)?;
+        let n = i64::from(self.selection.n_items());
+        let mut pos = i64::from(first) + step;
+        while (0..n).contains(&pos) {
+            let row = self.row_at(pos as u32)?;
+            if !(files_only && row.entry.is_dir) {
+                self.selection.select_item(pos as u32, true);
+                self.view.scroll_to(pos as u32, None, gtk::ListScrollFlags::FOCUS, None);
+                return Some(row.entry);
+            }
+            pos += step;
+        }
+        None
+    }
+
     /// Select the entry named `name` and scroll to it.
     pub fn reveal(&self, name: &str) {
         for i in 0..self.selection.n_items() {

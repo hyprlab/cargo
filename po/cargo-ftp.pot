@@ -1312,6 +1312,15 @@ msgstr ""
 msgid "Search settings"
 msgstr ""
 
+msgid "The session bus is not available."
+msgstr ""
+
+msgid "Previews need Sushi, the GNOME file previewer."
+msgstr ""
+
+msgid "Could not show a preview: {reason}"
+msgstr ""
+
 msgid "Server Key Changed"
 msgstr ""
 
@@ -1522,6 +1531,9 @@ msgid "Show Site 1 to 9"
 msgstr ""
 
 msgid "Files"
+msgstr ""
+
+msgid "Preview"
 msgstr ""
 
 msgid "Upload or Download Selection"

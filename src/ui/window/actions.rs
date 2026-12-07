@@ -186,6 +186,7 @@ fn shortcuts(win: &Rc<Win>) {
         (
             i18n("Files"),
             vec![
+                (i18n("Preview"), "space"),
                 (i18n("Upload or Download Selection"), "<Control>u"),
                 (i18n("Open in Editor"), "<Control>e"),
                 (i18n("New Folder"), "<Control><Shift>n"),

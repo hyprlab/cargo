@@ -38,6 +38,7 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --talk-name=org.freedesktop.secrets          # passwords in the keyring
+  - --talk-name=org.gnome.NautilusPreviewer      # previews with Sushi
   - --filesystem=home                            # the local pane, and downloads into it
   - --filesystem=/run/media                      # removable drives in the local pane
   - --filesystem=/media

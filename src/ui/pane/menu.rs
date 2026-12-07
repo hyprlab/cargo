@@ -127,6 +127,20 @@ pub fn install(pane: &Rc<Pane>) {
         glib::Propagation::Stop
     });
     pane.view.add_controller(keys);
+    // The space bar previews, as in Files. Captured, since the rows take
+    // it to select themselves otherwise.
+    let space = gtk::EventControllerKey::new();
+    space.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let me = Rc::downgrade(pane);
+    space.connect_key_pressed(move |_, key, _, mods| {
+        let Some(me) = me.upgrade() else { return glib::Propagation::Proceed };
+        let modifiers = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SHIFT_MASK;
+        if key == gdk::Key::space && !mods.intersects(modifiers) && crate::ui::preview::toggle(&me) {
+            return glib::Propagation::Stop;
+        }
+        glib::Propagation::Proceed
+    });
+    pane.view.add_controller(space);
 
     pane.pathbar.menu.set_menu_model(Some(&folder_menu(pane.side == Side::Local)));
     super::dnd::install(pane);

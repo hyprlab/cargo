@@ -11,6 +11,7 @@ pub mod emoji;
 pub mod fractional_edges;
 pub mod pane;
 pub mod prefs;
+pub mod preview;
 pub mod prompts;
 pub mod quick_connect;
 pub mod rail;
