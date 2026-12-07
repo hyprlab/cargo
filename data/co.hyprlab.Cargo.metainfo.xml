@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.0.1" date="2026-12-07">
+      <description>
+        <p>A larger app icon and a fix for fractional scales.</p>
+      </description>
+    </release>
     <release version="1.0.1~beta.1" date="2026-12-07" type="development">
       <description>
         <p>A larger app icon and a fix for fractional scales.</p>

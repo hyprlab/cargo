@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+The same app as 1.0.1-beta.1.
+
+- Fixed: the ring around Add Site in the rail showed bright ticks at a
+  fractional scale.
+- Fixed: the app icon looked small beside other apps on the dock.
+
 ## 1.0.1-beta.1
 
 - Fixed: the ring around Add Site in the rail showed bright ticks at its four
