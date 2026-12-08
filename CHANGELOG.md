@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+The same app as 1.1.0-beta.1.
+
+- New: drag a site's circle along the rail to reorder the sites.
+- Fixed: with the window buttons on the left, they widened the rail.
+
 ## 1.1.0-beta.1
 
 - New: drag a site's circle along the rail to reorder the sites. The other
