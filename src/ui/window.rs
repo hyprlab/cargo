@@ -112,7 +112,10 @@ impl Win {
         menu_button.add_css_class("rail-menu");
         menu_button.set_valign(gtk::Align::Center);
         menu_button.set_menu_model(Some(&main_menu()));
+        // The window buttons live in the main header on either side: in the
+        // rail's they would widen it when the layout puts them on the left.
         let rail_header = adw::HeaderBar::new();
+        rail_header.set_show_start_title_buttons(false);
         rail_header.set_show_end_title_buttons(false);
         rail_header.set_title_widget(Some(&menu_button));
         rail_header.add_css_class("rail-header");
@@ -137,7 +140,6 @@ impl Win {
         title_stack.set_hhomogeneous(false);
         let header = adw::HeaderBar::new();
         header.add_css_class("main-header");
-        header.set_show_start_title_buttons(false);
         header.set_title_widget(Some(&title_stack));
         let sync_btn = crate::ui::icon_button("cargo-sync-symbolic", &i18n("Synchronize…"));
         sync_btn.set_action_name(Some("win.synchronize"));
