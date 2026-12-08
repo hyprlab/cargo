@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.1.0~beta.1" date="2026-12-08" type="development">
+      <description>
+        <p>Sites reorder by dragging their circles in the rail, and the window buttons no longer widen the rail.</p>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-12-07">
       <description>
         <p>A fix for the Add Site ring at 125% scale.</p>

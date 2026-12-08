@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0-beta.1
+
+- New: drag a site's circle along the rail to reorder the sites. The other
+  circles slide aside as the pointer moves, showing the order a drop will
+  leave. Move Up and Move Down stay in the circle's menu.
+- Fixed: with the window buttons on the left, they sat in the rail's header
+  and widened the rail. They now sit in the main header on either side.
+
 ## 1.0.2
 
 The same app as 1.0.2-beta.1.

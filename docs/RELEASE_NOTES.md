@@ -1,5 +1,15 @@
 # Release notes
 
+## What's new in 1.1.0-beta.1
+
+### New features:
+
+- Reorder sites by dragging their circles in the rail
+
+### Fixes:
+
+- window buttons on the left widening the rail
+
 ## What's new in 1.0.2
 
 ### Fixes:
