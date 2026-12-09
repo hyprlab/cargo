@@ -239,6 +239,7 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
 
     for c in [&name, &size, &kind, &modified, &perms] {
         view.append_column(c);
+        keep_title_width(&view, c);
     }
     apply_column_settings(&view);
     view.sort_by_column(Some(&name), gtk::SortType::Ascending);
@@ -260,6 +261,22 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
     }
     let sorted = gtk::SortListModel::new(Some(model.clone().upcast()), Some(multi));
     (view, sorted)
+}
+
+/// GTK lets a dragged column shrink to nothing, and its title is not
+/// clipped, so it lands under the next column's title and its resize
+/// handle sits on top of the neighbor's. Keep room for the title and the
+/// sort arrow.
+fn keep_title_width(view: &gtk::ColumnView, col: &gtk::ColumnViewColumn) {
+    let title = col.title().unwrap_or_default();
+    let (text, _) = view.create_pango_layout(Some(&title)).pixel_size();
+    let floor = (text + 40).max(56);
+    col.connect_fixed_width_notify(move |c| {
+        let w = c.fixed_width();
+        if w >= 0 && w < floor {
+            c.set_fixed_width(floor);
+        }
+    });
 }
 
 /// Show or hide the optional columns as Settings has them.
