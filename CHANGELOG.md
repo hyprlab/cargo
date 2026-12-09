@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed: a file list column could be dragged narrower than its title,
+  which then sat under the next column's title with both resize handles in
+  one place. A column now stops at the width its title and sort arrow need.
+
 ## 1.1.0
 
 The same app as 1.1.0-beta.1.

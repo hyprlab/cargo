@@ -1,5 +1,11 @@
 # Release notes
 
+## What's new in 1.1.1
+
+### Fixes:
+
+- file list columns shrinking under the next column's title when resized
+
 ## What's new in 1.1.0
 
 ### New features:

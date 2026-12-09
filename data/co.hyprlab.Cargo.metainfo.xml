@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.1.1" date="2026-12-09">
+      <description>
+        <p>File list columns no longer shrink under their titles when resized.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-08">
       <description>
         <p>Sites reorder by dragging their circles in the rail, and the window buttons no longer widen the rail.</p>
