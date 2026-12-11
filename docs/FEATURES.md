@@ -34,6 +34,10 @@
   and its address, with its item count and selection under that pane, and
   says what is happening: the connection, the transfers running, the last
   error.
+- **Updates from the app:** the Flatpak, AppImage and RPM and DEB packages
+  say when a newer version is out, with an icon in the rail. The Flatpak
+  and the AppImage install it and restart. See
+  [Updates](DOCUMENTATION.md#updates).
 
 ## Moving files
 

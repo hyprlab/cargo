@@ -10,6 +10,10 @@ use gtk::{gdk, gio, glib};
 use crate::ui::window::Win;
 
 pub fn run() -> glib::ExitCode {
+    // Started by Restart Now to bring the app back once it is gone.
+    if std::env::args().any(|a| a == crate::restart::FLAG) {
+        crate::restart::run_helper();
+    }
     crate::i18n::init();
     tracing_subscriber::fmt()
         .with_env_filter(

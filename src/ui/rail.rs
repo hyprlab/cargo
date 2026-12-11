@@ -3,7 +3,8 @@
 //! Quick Connect sits at its head; under a rule, one circle per site in the
 //! site's color, a dot at its foot saying whether it is connected; then Add
 //! Site. At the foot, Transfers (with the count running) and Console, and
-//! under a rule of its own, Settings. One click on a circle connects to the
+//! under a rule of its own, Settings, with a pending update's indicator
+//! above it (ui/updates.rs). One click on a circle connects to the
 //! site, or shows it when it is connected already. The item on screen is
 //! marked by a bar at the window's edge, the item under the pointer is named
 //! beside it at once, and a right click or a hold opens a site's menu.
@@ -23,6 +24,9 @@ mod dnd;
 pub const RAIL_WIDTH: i32 = 64;
 /// The circles' size.
 const CIRCLE: i32 = 34;
+/// The update indicator's icon, Hylki's: from the GNOME Icon Library, its
+/// strokes drawn as fills so that every GTK recolors it.
+const UPDATE_ICON: &str = "arrows-circle-rotated-symbolic";
 
 /// What the rail asks the window to do.
 #[derive(Clone, Debug)]
@@ -33,6 +37,8 @@ pub enum RailEvent {
     Transfers,
     Console,
     Settings,
+    /// The update indicator: the update dialog.
+    Update,
     Connect(String),
     Disconnect(String),
     Edit(String),
@@ -80,6 +86,8 @@ pub struct RailModel {
     /// "transfers" or "console" while the drawer shows it.
     pub drawer: Option<String>,
     pub status_dots: bool,
+    /// The update indicator's label while an update is pending.
+    pub update: Option<String>,
 }
 
 pub struct Rail {
@@ -220,10 +228,25 @@ impl Rail {
         rule.add_css_class("rail-settings-rule");
         self.root.append(&rule);
         let settings_list = rail_list();
+        let update = model.update.as_deref().map(|label| {
+            let icon = gtk::Image::from_icon_name(UPDATE_ICON);
+            icon.add_css_class("rail-update");
+            let row = rail_row(&icon, label);
+            settings_list.append(&row);
+            row
+        });
         let settings = rail_row(&gtk::Image::from_icon_name("emblem-system-symbolic"), &i18n("Settings"));
         settings_list.append(&settings);
         let cb = self.on_event.clone();
-        settings_list.connect_row_activated(move |_, _| cb(RailEvent::Settings));
+        // Weak: the handler lives on the list, which holds the row.
+        let update = update.map(|row| row.downgrade());
+        settings_list.connect_row_activated(move |_, row| {
+            if update.as_ref().and_then(|r| r.upgrade()).as_ref() == Some(row) {
+                cb(RailEvent::Update);
+            } else {
+                cb(RailEvent::Settings);
+            }
+        });
         self.root.append(&settings_list);
     }
 

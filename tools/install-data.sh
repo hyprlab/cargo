@@ -85,3 +85,14 @@ done
 done
 test -f "$PREFIX/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
     || { echo "install-data.sh: no icon for $APP_ID in data/icons" >&2; exit 1; }
+
+# The Flatpak's restart helper (src/restart.rs): Restart Now, after an
+# update, asks the bus for this name, and Flatpak turns Exec into a
+# `flatpak run` of the newest installed build. Outside Flatpak the app
+# starts the helper itself and needs no service.
+if [ "$PREFIX" = /app ]; then
+    if [ "$BETA" = 1 ]; then BIN=cargo-ftp-beta; else BIN=cargo-ftp; fi
+    mkdir -p "$PREFIX/share/dbus-1/services"
+    printf '[D-BUS Service]\nName=%s.Restart\nExec=/app/bin/%s --restart-helper\n' "$APP_ID" "$BIN" \
+        > "$PREFIX/share/dbus-1/services/$APP_ID.Restart.service"
+fi

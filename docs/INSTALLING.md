@@ -35,8 +35,8 @@ The packages need GTK 4.14 and libadwaita 1.7 or newer.
 
 Download the AppImage for the processor from
 [cargo.hyprlab.co](https://cargo.hyprlab.co), make it executable and run it.
-It knows where its updates come from: Gear Lever or `appimageupdatetool`
-keep it current.
+It knows where its updates come from: it [updates itself](DOCUMENTATION.md#updates),
+and Gear Lever or `appimageupdatetool` keep it current too.
 
 ## The beta
 

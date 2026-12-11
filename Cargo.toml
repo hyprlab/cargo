@@ -38,6 +38,10 @@ hmac = "0.12"
 sha2 = "0.10"
 md-5 = "0.10"
 hex = "0.4"
+# Checking an AppImage update against its zsync header, and reading a dnf
+# repository's index, for updates of the app itself.
+sha1 = "0.10"
+flate2 = "1"
 percent-encoding = "2"
 url = "2"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- New: update alerts. The Flatpak, the AppImage and the RPM and DEB
+  packages show an icon above Settings in the rail when a newer version is
+  out, which opens a dialog with Update, Later and Skip This Version, and
+  the main menu has Check for Updates. The Flatpak updates through the
+  Flatpak portal's update monitor, and offers only the restart when GNOME
+  Software installed the update already. The AppImage compares its SHA-1
+  with its channel's `.zsync` header, downloads the new AppImage beside
+  itself, checks it and renames it over itself. The packages read the index
+  of their `cargo` dnf or apt repository and give the command that installs
+  the update. Restart Now starts a helper that brings the app back once it
+  has quit. Settings → General → Check for Updates turns the daily check
+  off.
+
 ## 1.1.1
 
 - Fixed: a file list column could be dragged narrower than its title,

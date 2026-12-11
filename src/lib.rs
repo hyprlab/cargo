@@ -6,12 +6,14 @@ pub mod console;
 pub mod i18n;
 pub mod paths;
 pub mod remote;
+pub mod restart;
 pub mod runtime;
 pub mod secrets;
 pub mod session;
 pub mod sites;
 pub mod transfer;
 pub mod ui;
+pub mod updates;
 
 pub const APP_ID: &str = if cfg!(feature = "beta") {
     "co.hyprlab.Cargo.Beta"

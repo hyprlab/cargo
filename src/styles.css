@@ -103,6 +103,14 @@ menubutton.rail-menu > button {
   background-color: @error_color;
 }
 
+/* The update indicator above Settings (src/ui/updates.rs): the accent, so
+   it is seen without calling out, as in Hylki. The variable wins where
+   libadwaita has it (1.6 and later). */
+.rail-update {
+  color: @accent_color;
+  color: var(--accent-color);
+}
+
 .rail-badge {
   background: @accent_bg_color;
   color: @accent_fg_color;

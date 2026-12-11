@@ -111,6 +111,13 @@ pub struct Settings {
     pub console_max_lines: u32,
     pub console_wrap: bool,
 
+    // Updates
+    /// Look for a newer version once a day.
+    pub check_updates: bool,
+    /// The version Skip This Version was chosen for: the rail no longer
+    /// shows it, though Check for Updates still offers it.
+    pub skipped_update: String,
+
     // Window state
     pub window_width: i32,
     pub window_height: i32,
@@ -150,6 +157,8 @@ impl Default for Settings {
             console_timestamps: true,
             console_max_lines: 5000,
             console_wrap: false,
+            check_updates: true,
+            skipped_update: String::new(),
             window_width: 1180,
             window_height: 760,
             window_maximized: false,

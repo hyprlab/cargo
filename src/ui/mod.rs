@@ -18,6 +18,7 @@ pub mod rail;
 pub mod showcase;
 pub mod statusbar;
 pub mod sync_dialog;
+pub mod updates;
 pub mod window;
 
 use adw::prelude::*;

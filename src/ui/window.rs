@@ -75,6 +75,10 @@ pub struct Win {
     job_dirs: RefCell<HashMap<u64, (Direction, String)>>,
     /// Called when the sites change, so an open Settings window follows.
     pub on_sites_changed: RefCell<Vec<Rc<dyn Fn()>>>,
+    /// Where an update of Cargo itself stands (ui/updates.rs).
+    pub updates: crate::ui::updates::Updates,
+    /// The main menu's last section, rebuilt as the update's entry changes.
+    help_menu: gio::Menu,
 }
 
 impl Win {
@@ -111,7 +115,8 @@ impl Win {
         menu_button.set_primary(true);
         menu_button.add_css_class("rail-menu");
         menu_button.set_valign(gtk::Align::Center);
-        menu_button.set_menu_model(Some(&main_menu()));
+        let help_menu = gio::Menu::new();
+        menu_button.set_menu_model(Some(&main_menu(&help_menu)));
         // The window buttons live in the main header on either side: in the
         // rail's they would widen it when the layout puts them on the left.
         let rail_header = adw::HeaderBar::new();
@@ -218,6 +223,8 @@ impl Win {
             main_view: main_view.clone(),
             job_dirs: RefCell::new(HashMap::new()),
             on_sites_changed: RefCell::new(Vec::new()),
+            updates: crate::ui::updates::Updates::new(),
+            help_menu,
         });
         *rail_cell.borrow_mut() = Some(Rc::downgrade(&win));
         *win.local.win.borrow_mut() = Rc::downgrade(&win);
@@ -226,7 +233,9 @@ impl Win {
         win.active.set(Side::Local);
         win.set_active_side(Side::Remote);
         actions::install(&win);
+        win.rebuild_help_menu();
         win.rebuild_rail();
+        win.start_update_checks();
 
         let start = if settings.last_local_path.is_empty()
             || !std::path::Path::new(&settings.last_local_path).is_dir()
@@ -486,6 +495,7 @@ impl Win {
             transfers_running: self.drawer.transfers.active(),
             drawer: self.drawer.root.is_visible().then(|| self.drawer.page()),
             status_dots: settings.rail_status_dots,
+            update: self.updates.indicator(),
         };
         drop(conns);
         self.rail.rebuild(&model);
@@ -499,6 +509,7 @@ impl Win {
             RailEvent::Transfers => self.toggle_drawer("transfers"),
             RailEvent::Console => self.toggle_drawer("console"),
             RailEvent::Settings => crate::ui::prefs::open(self, None),
+            RailEvent::Update => self.show_update(),
             RailEvent::Connect(id) => self.pick_site(&id),
             RailEvent::Disconnect(id) => self.disconnect(&id),
             RailEvent::Edit(id) => self.edit_site_dialog(&id),
@@ -651,7 +662,7 @@ fn start_path(site: &Site, session: &Session) -> String {
     }
 }
 
-fn main_menu() -> gio::Menu {
+fn main_menu(help: &gio::Menu) -> gio::Menu {
     let menu = gio::Menu::new();
     let first = gio::Menu::new();
     first.append(Some(&i18n("Quick Connect…")), Some("win.quick-connect"));
@@ -662,11 +673,22 @@ fn main_menu() -> gio::Menu {
     second.append(Some(&i18n("Show Hidden Files")), Some("win.show-hidden"));
     second.append(Some(&i18n("Show Status Bar")), Some("win.show-status-bar"));
     menu.append_section(None, &second);
-    let third = gio::Menu::new();
-    third.append(Some(&i18n("Settings")), Some("win.preferences"));
-    third.append(Some(&i18n("Keyboard Shortcuts")), Some("win.show-help-overlay"));
-    third.append(Some(&format!("{} {}", i18n("About"), crate::APP_NAME)), Some("win.about"));
-    third.append(Some(&i18n("Quit")), Some("app.quit"));
-    menu.append_section(None, &third);
+    menu.append_section(None, help);
     menu
+}
+
+impl Win {
+    /// The main menu's last section, with the update's entry where this
+    /// install has one (ui/updates.rs).
+    pub fn rebuild_help_menu(&self) {
+        let help = &self.help_menu;
+        help.remove_all();
+        help.append(Some(&i18n("Settings")), Some("win.preferences"));
+        help.append(Some(&i18n("Keyboard Shortcuts")), Some("win.show-help-overlay"));
+        if let Some(label) = self.updates.menu_label() {
+            help.append(Some(&label), Some("win.updates"));
+        }
+        help.append(Some(&format!("{} {}", i18n("About"), crate::APP_NAME)), Some("win.about"));
+        help.append(Some(&i18n("Quit")), Some("app.quit"));
+    }
 }

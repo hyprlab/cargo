@@ -9,6 +9,7 @@
     <file preprocess="xml-stripblanks">scalable/actions/cargo-server-symbolic.svg</file>
     <!-- From GNOME's Icon Library (CC0), as Hylki bundles it. -->
     <file preprocess="xml-stripblanks">scalable/actions/puzzle-piece-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">scalable/actions/arrows-circle-rotated-symbolic.svg</file>
     <file preprocess="xml-stripblanks">scalable/apps/co.hyprlab.Cargo.svg</file>
     <file preprocess="xml-stripblanks">symbolic/apps/co.hyprlab.Cargo-symbolic.svg</file>
     <!-- The beta's own icon, so a beta run from the source tree shows it. -->

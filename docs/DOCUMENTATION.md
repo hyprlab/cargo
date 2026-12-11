@@ -133,6 +133,46 @@ shows one connection at a time; **Show in Console** in a connected site's
 menu in the rail opens it on that site. Lines can be copied or saved to a file.
 Passwords are never shown.
 
+## Updates
+
+The Flatpak, the AppImage and the RPM and DEB packages from
+cargo.hyprlab.co say when a newer version is out with an icon in the rail,
+above Settings. No dialog opens by itself. The icon opens a dialog with
+**Update**, **Later** (the icon stays) or **Skip This Version** (the icon
+goes until a newer version; **Check for Updates…** still offers that one).
+**Release Notes** opens the version's release page. A build from source, or
+a distribution's own package, never looks.
+
+- **Flatpak:** the Flatpak portal watches the installed app and looks at
+  the repository every 30 minutes. **Update** installs the newer build, and
+  **Restart Now** starts it. The first time, the desktop asks whether Cargo
+  may update itself; the answer is kept under the app's permissions in
+  GNOME Settings. When GNOME Software has already installed it in the
+  background, the dialog only offers the restart. An update that needs a
+  new permission cannot be installed this way; Software or
+  `flatpak update` installs it instead. The portal reports builds, not
+  version numbers, so the dialog names none.
+- **AppImage:** once a day, Cargo reads the header of its channel's
+  `.zsync` file, the same file AppImageUpdate reads, and compares the
+  newest AppImage's SHA-1 with its own. **Update** downloads the new
+  AppImage next to the old one as a hidden `.update` file, checks its length
+  and SHA-1, and renames it over the old file, which needs write access to
+  its folder. **Restart Now** starts it.
+- **RPM and DEB:** once a day, Cargo reads the package index of the
+  repository its package installed (`/etc/yum.repos.d/cargo.repo` or
+  `/etc/apt/sources.list.d/cargo.sources`, the beta's `cargo-beta` ones).
+  Installing needs the administrator, so the dialog gives the command to
+  run (`sudo dnf upgrade --refresh cargo-ftp`, or
+  `sudo apt update && sudo apt install --only-upgrade cargo-ftp`) with
+  **Copy Command**. GNOME Software installs it as well.
+
+The main menu shows **Check for Updates…** (except in the Flatpak, where the
+portal reports updates on its own), and **Update Available…**,
+**Installing Update…** or **Restart to Update…** while an update is pending.
+The download's dialog can be hidden, and the icon brings it back. **Restart
+Now** waits while transfers run. **Settings → General → Check for Updates**
+turns the daily check and the icon off; **Check for Updates…** still works.
+
 ## Permissions
 
 Right-click an item and pick **Info and Permissions** (Ctrl+I). Where the

@@ -1120,6 +1120,15 @@ msgstr ""
 msgid "Only while the window is in the background."
 msgstr ""
 
+msgid "Updates"
+msgstr ""
+
+msgid "Check for Updates"
+msgstr ""
+
+msgid "Asks the server this copy was installed from, once a day."
+msgstr ""
+
 msgid "Style"
 msgstr ""
 
@@ -1526,6 +1535,81 @@ msgid "And {n} more"
 msgid_plural "And {n} more"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Version {new} is available. You have {old}."
+msgstr ""
+
+msgid "A newer version is available."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+msgid "Update Available"
+msgstr ""
+
+msgid "Skip This Version"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Copy Command"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Installing Update"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Version {new} is installed. Restart to use it."
+msgstr ""
+
+msgid "A newer version is installed. Restart to use it."
+msgstr ""
+
+msgid "Transfers are running. Restart once they finish."
+msgstr ""
+
+msgid "Restart to Update"
+msgstr ""
+
+msgid "Restart Now"
+msgstr ""
+
+msgid "Update Available…"
+msgstr ""
+
+msgid "Installing Update…"
+msgstr ""
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+msgid "Checking for updates…"
+msgstr ""
+
+msgid "Version {version} is the newest"
+msgstr ""
+
+msgid "Could not check for updates: {reason}"
+msgstr ""
+
+msgid "Could not update: {reason}"
+msgstr ""
+
+msgid "Software can install it instead."
+msgstr ""
+
+msgid "Could not restart. Quit and open the app again to use the new version."
+msgstr ""
 
 msgid "Show Site 1 to 9"
 msgstr ""

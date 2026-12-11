@@ -160,6 +160,18 @@ pub fn build(id: &str, prefs: &Rc<Prefs>) -> adw::PreferencesPage {
                 |s, v| s.notify_when_done = v,
                 None,
             );
+            // Only where the app can look: a build from source cannot.
+            if crate::updates::Install::detect().is_some() {
+                let g = p.group(&i18n("Updates"), "");
+                p.switch(
+                    &g,
+                    &i18n("Check for Updates"),
+                    &i18n("Asks the server this copy was installed from, once a day."),
+                    |s| s.check_updates,
+                    |s, v| s.check_updates = v,
+                    Some(|w| w.refresh_updates()),
+                );
+            }
         }
         "appearance" => {
             let g = p.group("", "");

@@ -67,6 +67,9 @@ pub fn install(win: &Rc<Win>) {
     add(win, "show-console", |w| w.toggle_drawer("console"));
     add(win, "preferences", |w| crate::ui::prefs::open(w, None));
     add(win, "about", about);
+    // The update dialog, from the rail's indicator and the main menu. It
+    // does nothing in an install the app never updates (ui/updates.rs).
+    add(win, "updates", |w| w.show_update());
     add(win, "show-help-overlay", shortcuts);
     add(win, "go-up", |w| w.active_pane().go_up());
     add(win, "back", |w| w.active_pane().go_back());
