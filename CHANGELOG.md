@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - New: update alerts. The Flatpak, the AppImage and the RPM and DEB
   packages show an icon above Settings in the rail when a newer version is

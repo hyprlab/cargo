@@ -1,5 +1,11 @@
 # Release notes
 
+## What's new in 1.2.0
+
+### New features:
+
+- Update alerts in the rail with updates installed from the app
+
 ## What's new in 1.1.1
 
 ### Fixes:

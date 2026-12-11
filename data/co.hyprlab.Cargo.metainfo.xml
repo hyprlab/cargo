@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.2.0" date="2026-12-10">
+      <description>
+        <p>The app says when a newer version is out, with an icon in the rail. The Flatpak and the AppImage install it and restart.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-09">
       <description>
         <p>File list columns no longer shrink under their titles when resized.</p>
