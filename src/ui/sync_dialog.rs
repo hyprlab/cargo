@@ -9,20 +9,20 @@ use gtk::glib;
 use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::transfer::plan::{sync_plan, Action, SyncCompare, SyncDirection, SyncOptions};
 use crate::transfer::{self, Request, Work};
+use crate::ui::pane::Side;
 use crate::ui::window::Win;
 use crate::ui::{combo_row, format_size, switch_row};
 
 pub fn open(win: &Rc<Win>) {
-    let Some(site) = win.current_site() else { return };
-    if !win.remote.is_connected() {
+    let Some((local, server)) = win.sync_sides() else {
+        if [Side::Local, Side::Remote].into_iter().any(|s| win.pane(s).site_id().is_some()) {
+            win.set_status_note(&i18n("Synchronize compares this computer with a server. Show This Computer beside it first."));
+        }
         return;
-    }
-    if !win.local.is_local() {
-        win.set_status_note(&i18n("Synchronize compares this computer with a server. Show This Computer on the left first."));
-        return;
-    }
-    let local_dir = win.local.cwd();
-    let remote_dir = win.remote.cwd();
+    };
+    let Some(site) = win.site_on(server).and_then(|id| win.site(&id)) else { return };
+    let local_dir = win.pane(local).cwd();
+    let remote_dir = win.pane(server).cwd();
 
     let dialog = adw::Dialog::new();
     dialog.set_title(&i18n("Synchronize"));

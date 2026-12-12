@@ -1454,8 +1454,8 @@ msgid "Show Transfers"
 msgstr ""
 
 msgid ""
-"Synchronize compares this computer with a server. Show This Computer on the "
-"left first."
+"Synchronize compares this computer with a server. Show This Computer beside "
+"it first."
 msgstr ""
 
 msgid "Synchronize"
@@ -1644,10 +1644,10 @@ msgstr ""
 msgid "Parent Folder"
 msgstr ""
 
-msgid "This Computer Pane"
+msgid "Left Pane"
 msgstr ""
 
-msgid "Server Pane"
+msgid "Right Pane"
 msgstr ""
 
 msgid "Window"

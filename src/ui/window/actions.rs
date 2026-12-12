@@ -21,6 +21,23 @@ fn add(win: &Rc<Win>, name: &str, f: impl Fn(&Rc<Win>) + 'static) -> gio::Simple
     a
 }
 
+/// An action on one pane, its target "local" for the left one or "remote"
+/// for the right.
+fn add_side(win: &Rc<Win>, name: &str, f: impl Fn(&Rc<Win>, Side) + 'static) {
+    let a = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+    let me = Rc::downgrade(win);
+    a.connect_activate(move |_, v| {
+        let side = match v.and_then(|v| v.get::<String>()).as_deref() {
+            Some("local") => Side::Local,
+            _ => Side::Remote,
+        };
+        if let Some(me) = me.upgrade() {
+            f(&me, side);
+        }
+    });
+    win.window.add_action(&a);
+}
+
 pub fn install(win: &Rc<Win>) {
     add(win, "quick-connect", crate::ui::quick_connect::open);
     add(win, "add-site", |w| w.add_site_dialog());
@@ -29,34 +46,14 @@ pub fn install(win: &Rc<Win>) {
         let side = if w.site_on(w.active.get()).is_some() { w.active.get() } else { Side::Remote };
         w.reconnect(side);
     });
-    let a = gio::SimpleAction::new("reconnect-side", Some(glib::VariantTy::STRING));
-    let me = Rc::downgrade(win);
-    a.connect_activate(move |_, v| {
-        let side = match v.and_then(|v| v.get::<String>()).as_deref() {
-            Some("local") => Side::Local,
-            _ => Side::Remote,
-        };
-        if let Some(me) = me.upgrade() {
-            me.reconnect(side);
+    add_side(win, "reconnect-side", |w, side| w.reconnect(side));
+    add_side(win, "show-local", |w, side| w.show_local(side));
+    add_side(win, "switch-side", |w, side| w.switch_side(side));
+    add_side(win, "disconnect-side", |w, side| {
+        if let Some(id) = w.site_on(side) {
+            w.disconnect(&id);
         }
     });
-    win.window.add_action(&a);
-    add(win, "show-local", |w| w.show_local());
-    add(win, "switch-left", |w| w.switch_left());
-    let a = gio::SimpleAction::new("disconnect-side", Some(glib::VariantTy::STRING));
-    let me = Rc::downgrade(win);
-    a.connect_activate(move |_, v| {
-        let side = match v.and_then(|v| v.get::<String>()).as_deref() {
-            Some("local") => Side::Local,
-            _ => Side::Remote,
-        };
-        if let Some(me) = me.upgrade() {
-            if let Some(id) = me.site_on(side) {
-                me.disconnect(&id);
-            }
-        }
-    });
-    win.window.add_action(&a);
     add(win, "disconnect", |w| {
         if let Some(s) = w.focus_site() {
             w.disconnect(&s.id);
@@ -84,7 +81,7 @@ pub fn install(win: &Rc<Win>) {
         w.transfer_selection(side);
     });
     add(win, "edit", |w| {
-        let side = if w.active_pane().is_local() { Side::Remote } else { w.active.get() };
+        let side = if w.active_pane().is_local() { w.active.get().other() } else { w.active.get() };
         if let Some(e) = w.pane(side).selected().into_iter().next() {
             w.edit_remote(side, e);
         }
@@ -208,8 +205,8 @@ fn shortcuts(win: &Rc<Win>) {
                 (i18n("Forward"), "<Alt>Right"),
                 (i18n("Reload"), "F5"),
                 (i18n("Show Hidden Files"), "<Control>h"),
-                (i18n("This Computer Pane"), "<Control>bracketleft"),
-                (i18n("Server Pane"), "<Control>bracketright"),
+                (i18n("Left Pane"), "<Control>bracketleft"),
+                (i18n("Right Pane"), "<Control>bracketright"),
             ],
         ),
         (

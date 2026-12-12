@@ -1,8 +1,8 @@
 //! A file pane: a folder's contents in a sortable list, with its path bar,
-//! history and filter. The left pane shows this computer, or a server
-//! opened on the left to copy between two servers; the right one shows the
-//! site picked in the rail. Both are the same widget over a [`Source`], and
-//! what a pane does follows what it shows, not where it sits.
+//! history and filter. Either pane shows this computer or a server: the
+//! left one starts on this computer and the right one on the site picked
+//! in the rail. Both are the same widget over a [`Source`], and what a pane
+//! does follows what it shows, not where it sits.
 
 mod dnd;
 mod menu;
@@ -176,6 +176,8 @@ impl Pane {
         let target = if side == Side::Local { "local" } else { "remote" };
         pane.pathbar.disconnect.set_action_name(Some("win.disconnect-side"));
         pane.pathbar.disconnect.set_action_target_value(Some(&target.to_variant()));
+        pane.pathbar.switch.set_action_name(Some("win.switch-side"));
+        pane.pathbar.switch.set_action_target_value(Some(&target.to_variant()));
         if side == Side::Remote {
             pane.show_disconnected();
         }
@@ -276,9 +278,9 @@ impl Pane {
         }
     }
 
-    /// The path bar's server buttons, as the window sees them: the left
-    /// pane's switch between this computer and a server (its icon and
-    /// tooltip, or None to hide it), and Disconnect.
+    /// The path bar's server buttons, as the window sees them: the switch
+    /// between this computer and a server (its icon and tooltip, or None to
+    /// hide it), and Disconnect.
     pub fn set_server_buttons(&self, switch: Option<(&str, &str)>, disconnect: bool) {
         let b = &self.pathbar.switch;
         match switch {
@@ -390,20 +392,17 @@ impl Pane {
         let side = if self.side == Side::Local { "local" } else { "remote" };
         retry.set_action_name(Some("win.reconnect-side"));
         retry.set_action_target_value(Some(&side.to_variant()));
-        if self.side == Side::Local {
-            // The left pane can always go back to this computer instead.
-            let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-            buttons.set_halign(gtk::Align::Center);
-            retry.add_css_class("suggested-action");
-            let home = gtk::Button::with_label(&i18n("Show This Computer"));
-            home.add_css_class("pill");
-            home.set_action_name(Some("win.show-local"));
-            buttons.append(&retry);
-            buttons.append(&home);
-            self.status_page.set_child(Some(&buttons));
-        } else {
-            self.status_page.set_child(Some(&retry));
-        }
+        // Either pane can go back to this computer instead.
+        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        buttons.set_halign(gtk::Align::Center);
+        retry.add_css_class("suggested-action");
+        let home = gtk::Button::with_label(&i18n("Show This Computer"));
+        home.add_css_class("pill");
+        home.set_action_name(Some("win.show-local"));
+        home.set_action_target_value(Some(&side.to_variant()));
+        buttons.append(&retry);
+        buttons.append(&home);
+        self.status_page.set_child(Some(&buttons));
         self.stack.set_visible_child_name("status");
         self.loading.set_reveal_child(false);
     }

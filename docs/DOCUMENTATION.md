@@ -57,9 +57,15 @@ this computer, or **Open on Right** for the server pane. With a server on each
 side, files copy from one to the other the same ways they upload and
 download. Each file is read from one server and written to the other at the
 same time, so nothing is stored on this computer, but every byte passes
-through it. The computer button in the left pane's path bar puts this
-computer back; while that server stays connected, the same button returns to
-it. Synchronize needs this computer on the left.
+through it.
+
+### This computer on either side
+
+The computer button in either pane's path bar puts this computer in that
+pane in place of its server; while that server stays connected, the same
+button returns to it. With this computer on the right and a server on the
+left, a site picked in the rail opens on the left. Synchronize needs this
+computer in one pane and a connected server in the other.
 
 Each pane showing a server has an eject button in its path bar that
 disconnects that server. Ctrl+D disconnects the server in the pane in

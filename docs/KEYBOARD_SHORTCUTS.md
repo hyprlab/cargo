@@ -32,8 +32,8 @@
 | Alt+Left, Alt+Right | Back, Forward |
 | F5 or Ctrl+R | Reload |
 | Ctrl+H | Show hidden files |
-| Ctrl+[ | This computer's pane |
-| Ctrl+] | The server's pane |
+| Ctrl+[ | The left pane |
+| Ctrl+] | The right pane |
 
 ## Window
 

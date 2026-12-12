@@ -16,9 +16,9 @@ pub struct PathBar {
     pub forward: gtk::Button,
     pub refresh: gtk::Button,
     pub menu: gtk::MenuButton,
-    /// On the left pane: back to this computer while it shows a server,
-    /// and back to that server while it shows this computer. The window
-    /// sets its icon and tooltip.
+    /// To this computer while the pane shows a server, and back to that
+    /// server while it shows this computer. The window sets its icon and
+    /// tooltip, the pane its action.
     pub switch: gtk::Button,
     /// Disconnects the server the pane shows.
     pub disconnect: gtk::Button,
@@ -44,7 +44,6 @@ impl PathBar {
         nav.append(&forward);
         root.append(&nav);
         let switch = icon_button("computer-symbolic", &i18n("Show This Computer"));
-        switch.set_action_name(Some("win.switch-left"));
         switch.set_visible(false);
         root.append(&switch);
 

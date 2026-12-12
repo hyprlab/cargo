@@ -56,11 +56,11 @@ pub struct Win {
     current: RefCell<Option<String>>,
     /// The site in the left pane; None while it shows this computer.
     left_site: RefCell<Option<String>>,
-    /// This computer's folder, kept while the left pane shows a server.
+    /// This computer's folder, kept while neither pane shows it.
     local_cwd: RefCell<String>,
-    /// The server the left pane showed before this computer came back, for
-    /// its switch button to return to.
-    left_last: RefCell<Option<String>>,
+    /// The server each pane showed before this computer took its place,
+    /// for its switch button to return to: left, then right.
+    last_server: [RefCell<Option<String>>; 2],
     active: Cell<Side>,
     busy: RefCell<Option<String>>,
     error: RefCell<Option<String>>,
@@ -211,7 +211,7 @@ impl Win {
             current: RefCell::new(None),
             left_site: RefCell::new(None),
             local_cwd: RefCell::new(String::new()),
-            left_last: RefCell::new(None),
+            last_server: [RefCell::new(None), RefCell::new(None)],
             active: Cell::new(Side::Remote),
             busy: RefCell::new(None),
             error: RefCell::new(None),

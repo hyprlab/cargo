@@ -1,8 +1,8 @@
 //! Which site each pane shows, and its connection: picking a site,
 //! connecting, trying again, disconnecting, and the window title that
-//! names it. The right pane shows the site picked in the rail; the left one
-//! shows this computer, or a server opened on the left to copy between two
-//! servers.
+//! names it. Either pane shows this computer or a server, and its switch
+//! button flips it between the two. The right pane starts on the server
+//! picked in the rail and the left one on this computer.
 
 use std::rc::Rc;
 
@@ -16,18 +16,12 @@ use crate::sites::Site;
 use crate::ui::pane::{Side, Source};
 
 impl Win {
-    /// The site in the right pane.
-    pub fn current_site(&self) -> Option<Site> {
-        let id = self.current.borrow().clone()?;
-        self.site(&id)
-    }
-
     pub fn site(&self, id: &str) -> Option<Site> {
         self.sites.borrow().iter().find(|s| s.id == id).cloned()
     }
 
-    /// The site a pane is set to show, connected or not; None on the left
-    /// is this computer.
+    /// The site a pane is set to show, connected or not; None is this
+    /// computer, or nothing.
     pub fn site_on(&self, side: Side) -> Option<String> {
         match side {
             Side::Local => self.left_site.borrow().clone(),
@@ -58,9 +52,23 @@ impl Win {
         self.site(&id)
     }
 
-    /// Show a site in the right pane, connecting first if need be.
+    /// Show a site in the server pane, connecting first if need be.
     pub fn pick_site(self: &Rc<Self>, id: &str) {
-        self.open_site(id, Side::Remote);
+        self.open_site(id, self.server_side());
+    }
+
+    /// Where a site picked in the rail goes: the right pane, unless this
+    /// computer has been put on the right and a server on the left.
+    fn server_side(&self) -> Side {
+        if self.remote.is_local() && !self.local.is_local() {
+            Side::Local
+        } else {
+            Side::Remote
+        }
+    }
+
+    fn last_server(&self, side: Side) -> &std::cell::RefCell<Option<String>> {
+        &self.last_server[if side == Side::Local { 0 } else { 1 }]
     }
 
     /// Keep the folder a pane shows, to come back to it.
@@ -109,22 +117,34 @@ impl Win {
         self.after_pick();
     }
 
-    /// Put this computer back in the left pane.
-    pub fn show_local(self: &Rc<Self>) {
-        if self.left_site.borrow().is_none() && self.local.is_local() {
+    /// Show this computer in a pane, in place of its server.
+    pub fn show_local(self: &Rc<Self>, side: Side) {
+        let pane = self.pane(side);
+        if self.site_on(side).is_none() && pane.is_local() {
             return;
         }
-        self.remember_folder(Side::Local);
-        let was = self.left_site.borrow_mut().take();
+        self.remember_folder(side);
+        let was = match side {
+            Side::Local => self.left_site.borrow_mut().take(),
+            Side::Remote => self.current.borrow_mut().take(),
+        };
         if was.is_some() {
-            *self.left_last.borrow_mut() = was;
+            *self.last_server(side).borrow_mut() = was;
         }
+        // The other pane's folder when it shows this computer too, so the
+        // two start side by side.
+        let other = self.pane(side.other());
+        let beside = if other.is_local() { other.cwd() } else { String::new() };
         let remembered = self.local_cwd.borrow().clone();
-        let path = [remembered, crate::config::get().last_local_path]
+        let path = [beside, remembered, crate::config::get().last_local_path]
             .into_iter()
             .find(|p| !p.is_empty() && std::path::Path::new(p).is_dir())
             .unwrap_or_else(|| crate::paths::home().to_string_lossy().into_owned());
-        self.local.set_source(Source::Local, &path);
+        pane.set_source(Source::Local, &path);
+        if self.narrow.get() {
+            self.narrow_toggle
+                .set_active_name(Some(if side == Side::Local { "local" } else { "remote" }));
+        }
         self.after_pick();
     }
 
@@ -134,14 +154,14 @@ impl Win {
         self.update_transfer_button();
         self.update_status();
         // The narrow layout's switch names what each pane shows.
-        let name = |side: Side, fallback: String| {
+        let name = |side: Side| {
+            let fallback = if self.pane(side).is_local() { i18n("This Computer") } else { i18n("Server") };
             self.site_on(side).and_then(|id| self.site(&id)).map_or(fallback, |s| s.display_name())
         };
-        if let Some(t) = self.narrow_toggle.toggle_by_name("local") {
-            t.set_label(Some(&name(Side::Local, i18n("This Computer"))));
-        }
-        if let Some(t) = self.narrow_toggle.toggle_by_name("remote") {
-            t.set_label(Some(&name(Side::Remote, i18n("Server"))));
+        for (toggle, side) in [("local", Side::Local), ("remote", Side::Remote)] {
+            if let Some(t) = self.narrow_toggle.toggle_by_name(toggle) {
+                t.set_label(Some(&name(side)));
+            }
         }
         if let Some(id) = self.current.borrow().clone() {
             if self.site(&id).is_some_and(|s| !s.transient) {
@@ -185,10 +205,13 @@ impl Win {
                     }
                     // The site's own folder on this computer, when this
                     // computer is on screen beside it.
-                    if showing.contains(&Side::Remote) && me.local.is_local() && !site.local_path.is_empty() {
-                        let lp = crate::sites::expand_home(&site.local_path);
-                        if std::path::Path::new(&lp).is_dir() {
-                            me.local.go(&lp);
+                    let lp = crate::sites::expand_home(&site.local_path);
+                    if !site.local_path.is_empty() && std::path::Path::new(&lp).is_dir() {
+                        for side in &showing {
+                            let beside = me.pane(side.other());
+                            if beside.is_local() {
+                                beside.go(&lp);
+                            }
                         }
                     }
                 }
@@ -222,15 +245,15 @@ impl Win {
     }
 
     /// Take the site `id` off the panes showing it: the right pane is left
-    /// empty, the left one goes back to this computer.
+    /// empty, the left one goes back to this computer unless the right one
+    /// already shows it.
     fn leave(self: &Rc<Self>, id: &str) {
         for side in self.sides_showing(id) {
-            match side {
-                Side::Remote => {
-                    self.remote.show_disconnected();
-                    *self.current.borrow_mut() = None;
-                }
-                Side::Local => self.show_local(),
+            if side == Side::Local && !self.remote.is_local() {
+                self.show_local(Side::Local);
+            } else {
+                self.pane(side).show_disconnected();
+                self.set_site_on(side, None);
             }
         }
     }
@@ -248,10 +271,12 @@ impl Win {
         self.conns.borrow_mut().remove(id);
         crate::transfer::pool::forget(id);
         self.leave(id);
-        // Nothing to switch back to on the left any more (leaving the left
-        // pane above remembered it).
-        if self.left_last.borrow().as_deref() == Some(id) {
-            *self.left_last.borrow_mut() = None;
+        // Nothing to switch back to any more (leaving a pane above
+        // remembered it).
+        for last in &self.last_server {
+            if last.borrow().as_deref() == Some(id) {
+                *last.borrow_mut() = None;
+            }
         }
         self.drop_transient(id);
         self.update_title();
@@ -262,14 +287,7 @@ impl Win {
 
     pub(super) fn update_title(&self) {
         // Synchronize compares this computer's folder with a server's.
-        let left_local = self.left_site.borrow().is_none();
-        let right_live = self.current.borrow().as_ref().is_some_and(|id| {
-            matches!(
-                self.conns.borrow().get(id).map(|c| c.state),
-                Some(SessionState::Connected | SessionState::Reconnecting)
-            )
-        });
-        self.sync_btn.set_visible(left_local && right_live);
+        self.sync_btn.set_visible(self.sync_sides().is_some());
         match self.focus_site() {
             Some(site) => {
                 self.title.set_title(&site.display_name());
@@ -284,42 +302,62 @@ impl Win {
             }
             None => {
                 self.title.set_title(crate::APP_NAME);
-                self.title.set_subtitle(&i18n("Not connected"));
+                // Both panes on this computer is a choice, not a lost
+                // connection: a server may still be connected behind them.
+                let sub = if self.local.is_local() && self.remote.is_local() {
+                    i18n("This Computer")
+                } else {
+                    i18n("Not connected")
+                };
+                self.title.set_subtitle(&sub);
             }
         }
         self.update_pane_buttons();
     }
 
-    /// Show this computer on the left when it shows a server, else the
-    /// server it showed last, while that one is still connected.
-    pub fn switch_left(self: &Rc<Self>) {
-        if self.left_site.borrow().is_some() {
-            self.show_local();
-        } else if let Some(id) = self.left_return() {
-            self.open_site(&id, Side::Local);
+    /// The panes Synchronize works on: this computer's, and a connected
+    /// server's beside it.
+    pub fn sync_sides(&self) -> Option<(Side, Side)> {
+        [Side::Local, Side::Remote].into_iter().find_map(|side| {
+            let server = side.other();
+            let live = self.site_on(server).is_some_and(|id| {
+                matches!(
+                    self.conns.borrow().get(&id).map(|c| c.state),
+                    Some(SessionState::Connected | SessionState::Reconnecting)
+                )
+            });
+            (self.pane(side).is_local() && live && self.pane(server).is_connected()).then_some((side, server))
+        })
+    }
+
+    /// Show this computer in a pane that shows a server, else the server it
+    /// showed last, while that one is still connected.
+    pub fn switch_side(self: &Rc<Self>, side: Side) {
+        if !self.pane(side).is_local() {
+            self.show_local(side);
+        } else if let Some(id) = self.side_return(side) {
+            self.open_site(&id, side);
         }
     }
 
-    /// The server the left pane can switch back to: the last one it
-    /// showed, while it is connected and still a site.
-    fn left_return(&self) -> Option<String> {
-        let id = self.left_last.borrow().clone()?;
+    /// The server a pane can switch back to: the last one it showed, while
+    /// it is connected and still a site.
+    fn side_return(&self, side: Side) -> Option<String> {
+        let id = self.last_server(side).borrow().clone()?;
         (self.conns.borrow().contains_key(&id) && self.site(&id).is_some()).then_some(id)
     }
 
-    /// Each pane's Disconnect, and the left pane's switch.
+    /// Each pane's Disconnect and switch.
     fn update_pane_buttons(&self) {
         for side in [Side::Local, Side::Remote] {
             // Shown while connecting or failed too, to give up on it.
             let has_site = self.site_on(side).is_some_and(|id| self.conns.borrow().contains_key(&id));
-            let switch = match side {
-                Side::Remote => None,
-                Side::Local if self.left_site.borrow().is_some() => {
-                    Some(("computer-symbolic".to_string(), i18n("Show This Computer")))
-                }
-                Side::Local => self.left_return().and_then(|id| self.site(&id)).map(|s| {
+            let switch = if !self.pane(side).is_local() {
+                Some(("computer-symbolic".to_string(), i18n("Show This Computer")))
+            } else {
+                self.side_return(side).and_then(|id| self.site(&id)).map(|s| {
                     ("cargo-server-symbolic".to_string(), i18n_f("Show {site}", &[("site", &s.display_name())]))
-                }),
+                })
             };
             self.pane(side)
                 .set_server_buttons(switch.as_ref().map(|(i, t)| (i.as_str(), t.as_str())), has_site);
@@ -349,15 +387,16 @@ impl Win {
         })
     }
 
-    /// The header's copy button: its arrow points from the pane in focus
-    /// to the other, and its tooltip says what it does.
+    /// The header's copy button: its arrow says whether copying the pane in
+    /// focus's selection uploads or downloads, and its tooltip what it does.
     pub(super) fn update_transfer_button(&self) {
         let side = self.active.get();
-        let icon = match side {
-            Side::Local => "cargo-upload-symbolic",
-            Side::Remote => "cargo-download-symbolic",
+        let kind = self.copy_kind(side);
+        let icon = match (&kind, side) {
+            (Some(CopyKind::Upload), _) | (None | Some(CopyKind::Relay(_)), Side::Local) => "cargo-upload-symbolic",
+            _ => "cargo-download-symbolic",
         };
-        let tip = match self.copy_kind(side) {
+        let tip = match kind {
             Some(CopyKind::Relay(site)) => i18n_f("Copy Selection to {site}", &[("site", &site)]),
             Some(CopyKind::Download) => i18n("Download Selection"),
             Some(CopyKind::Upload) => i18n("Upload Selection"),
