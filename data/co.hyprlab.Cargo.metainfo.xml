@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.3.0" date="2026-12-12">
+      <description>
+        <p>Either pane switches between this computer and a server from the computer button in its path bar.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-10">
       <description>
         <p>The app says when a newer version is out, with an icon in the rail. The Flatpak and the AppImage install it and restart.</p>

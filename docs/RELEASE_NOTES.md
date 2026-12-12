@@ -1,5 +1,11 @@
 # Release notes
 
+## What's new in 1.3.0
+
+### New features:
+
+- Either pane switches between this computer and a server
+
 ## What's new in 1.2.0
 
 ### New features:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+- New: the computer button in a pane's path bar is on both panes. A pane
+  showing a server switches to this computer, and back to that server while
+  it stays connected; each pane remembers its own. Both panes can show this
+  computer. With this computer on the right and a server on the left, a site
+  picked in the rail opens on the left. Synchronize works with this computer
+  on either side, and the Could Not Connect page offers Show This Computer
+  in both panes. The Ctrl+[ and Ctrl+] shortcuts are named Left Pane and
+  Right Pane.
+
 ## 1.2.0
 
 - New: update alerts. The Flatpak, the AppImage and the RPM and DEB
