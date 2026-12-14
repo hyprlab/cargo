@@ -11,8 +11,10 @@
   A key the server refuses can be installed on it with the account's password,
   as `ssh-copy-id` does, without leaving the app.
 - WebDAV over HTTP or HTTPS, with Basic and Digest sign-in.
-- Amazon S3 and S3-compatible storage, with Signature Version 4, multipart
-  uploads for large files and the bucket's region found automatically.
+- Amazon S3 and S3-compatible storage (Backblaze B2, Cloudflare R2, Wasabi,
+  DigitalOcean Spaces and self-hosted services), with Signature Version 4,
+  multipart uploads for large files and the bucket's region found
+  automatically.
 
 ## The window
 
@@ -35,6 +37,8 @@
   and its address, with its item count and selection under that pane, and
   says what is happening: the connection, the transfers running, the last
   error.
+- The console shows every command sent and every reply received, per
+  connection, transfers included. See [The console](DOCUMENTATION.md#the-console).
 - **Updates from the app:** the Flatpak, AppImage and RPM and DEB packages
   say when a newer version is out, with an icon in the rail. The Flatpak
   and the AppImage install it and restart. See
@@ -74,3 +78,26 @@
   a certificate trusted once is remembered for that server.
 - Passwords, passphrases and secret keys live in the desktop keyring.
 - The console never shows a password.
+
+## Screenshots
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../data/repo/screenshots/synchronize-dark.png">
+    <img src="../data/repo/screenshots/synchronize.png" width="900" alt="Synchronize comparing a local folder with a server folder">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../data/repo/screenshots/site-editor-dark.png">
+    <img src="../data/repo/screenshots/site-editor.png" width="900" alt="The site editor, with the site's circle at the top">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../data/repo/screenshots/settings-dark.png">
+    <img src="../data/repo/screenshots/settings.png" width="720" alt="Settings, on the General page">
+  </picture>
+</p>
