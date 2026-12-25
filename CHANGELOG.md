@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - New: each pane remembers the column its list is sorted by, and the
   direction, across launches.

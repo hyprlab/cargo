@@ -1,5 +1,17 @@
 # Release notes
 
+## What's new in 1.4.0
+
+### New features:
+
+- Each pane remembers its sort column and direction
+- New Folder in the right-click menu of a file or folder
+
+### Fixes:
+
+- the left pane opening much narrower than the right one on a slow start
+- an open Transfers or Console drawer losing its height on a slow start
+
 ## What's new in 1.3.0
 
 ### New features:
