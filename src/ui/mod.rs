@@ -129,6 +129,20 @@ pub fn active_window() -> Option<gtk::Window> {
         .and_then(|a| a.active_window())
 }
 
+/// Put a paned's divider at `at` in its first layout. The paned announces
+/// its limits once it knows its size and before it places its children, so
+/// no frame shows GTK's own split. An idle callback is no substitute: on a
+/// slow start it runs before there is a size, or seconds too late.
+pub fn first_split(paned: &gtk::Paned, at: impl Fn(&gtk::Paned) -> i32 + 'static) {
+    let done = std::cell::Cell::new(false);
+    paned.connect_max_position_notify(move |p| {
+        if !done.get() && p.width() > 0 && p.height() > 0 {
+            done.set(true);
+            p.set_position(at(p).min(p.max_position()).max(p.min_position()));
+        }
+    });
+}
+
 /// An entry row for a form, its text already set.
 pub fn entry_row(title: &str, text: &str) -> adw::EntryRow {
     let r = adw::EntryRow::new();

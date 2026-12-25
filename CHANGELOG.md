@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the panes open at half the window each. On a slow start the left
+  pane could open much narrower than the right one, and an open Transfers or
+  Console drawer could lose its height.
+
 ## 1.3.0
 
 - New: the computer button in a pane's path bar is on both panes. A pane

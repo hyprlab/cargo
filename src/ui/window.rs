@@ -288,21 +288,7 @@ impl Win {
 
         // The drawer's height, kept across launches.
         let h = crate::config::get().drawer_height;
-        let paned = self.drawer_paned.clone();
-        let window = self.window.clone();
-        let set_height = move || {
-            let total = paned.height();
-            if total > 0 {
-                paned.set_position((total - h).max(120));
-            }
-        };
-        let sh = set_height.clone();
-        self.window.connect_realize(move |_| {
-            let sh = sh.clone();
-            glib::idle_add_local_once(sh);
-        });
-        let _ = window;
-        let paned = self.drawer_paned.clone();
+        crate::ui::first_split(&self.drawer_paned, move |p| (p.height() - h).max(120));
         let drawer = self.drawer.root.clone();
         self.drawer_paned.connect_position_notify(move |p| {
             if drawer.is_visible() && p.height() > 0 {
@@ -311,20 +297,11 @@ impl Win {
                     crate::config::update(|s| s.drawer_height = h);
                 }
             }
-            let _ = &paned;
         });
-        let _ = set_height;
 
-        // Half and half the first time.
-        let panes = self.panes.clone();
-        self.window.connect_realize(move |_| {
-            let panes = panes.clone();
-            glib::idle_add_local_once(move || {
-                if panes.width() > 0 {
-                    panes.set_position(panes.width() / 2);
-                }
-            });
-        });
+        // Every launch starts with the panes half and half. In a window that
+        // opens narrow, the first split comes once it fits both.
+        crate::ui::first_split(&self.panes, |p| p.width() / 2);
 
         // One pane at a time under 720sp, the header switching between them.
         let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
