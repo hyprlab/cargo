@@ -67,6 +67,24 @@ pub enum DateStyle {
     Full,
 }
 
+/// What a pane's list is sorted by.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sort {
+    /// The column's id: "name", "size", "kind", "modified", "permissions".
+    pub column: String,
+    pub descending: bool,
+}
+
+impl Default for Sort {
+    fn default() -> Self {
+        Sort {
+            column: "name".into(),
+            descending: false,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -127,6 +145,8 @@ pub struct Settings {
     pub drawer_open: bool,
     pub drawer_page: String,
     pub drawer_height: i32,
+    pub left_sort: Sort,
+    pub right_sort: Sort,
 }
 
 impl Default for Settings {
@@ -167,6 +187,8 @@ impl Default for Settings {
             drawer_open: false,
             drawer_page: "transfers".into(),
             drawer_height: 220,
+            left_sort: Sort::default(),
+            right_sort: Sort::default(),
         }
     }
 }
@@ -248,6 +270,20 @@ mod tests {
         let s: Settings = toml::from_str("show_hidden = true").unwrap();
         assert!(s.show_hidden);
         assert_eq!(s.concurrent_transfers, 3);
+    }
+
+    #[test]
+    fn sort_survives_a_save() {
+        let s = Settings {
+            left_sort: Sort {
+                column: "modified".into(),
+                descending: true,
+            },
+            ..Settings::default()
+        };
+        let back: Settings = toml::from_str(&toml::to_string_pretty(&s).unwrap()).unwrap();
+        assert_eq!(back.left_sort, s.left_sort);
+        assert_eq!(back.right_sort, Sort::default());
     }
 
     #[test]

@@ -7,6 +7,8 @@ use std::cmp::Ordering;
 use adw::prelude::*;
 use gtk::glib;
 
+use super::Side;
+use crate::config::{Settings, Sort};
 use crate::remote::Entry;
 use crate::ui::{entry_icon, format_date, format_mode, format_size, kind_name};
 
@@ -132,8 +134,9 @@ fn text_cell(xalign: f32, classes: &'static [&'static str]) -> impl Fn() -> gtk:
     }
 }
 
-/// The column view over `model`, and the sorted model it shows.
-pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::SortListModel) {
+/// The column view over `model`, and the sorted model it shows, sorted as
+/// that side was left.
+pub fn build(side: Side, model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::SortListModel) {
     let view = gtk::ColumnView::new(None::<gtk::SelectionModel>);
     view.add_css_class("data-table");
     view.add_css_class("file-list");
@@ -242,7 +245,7 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
         keep_title_width(&view, c);
     }
     apply_column_settings(&view);
-    view.sort_by_column(Some(&name), gtk::SortType::Ascending);
+    restore_sort(&view, side, &name);
 
     let folders = gtk::CustomSorter::new(|a, b| {
         if !crate::config::with(|s| s.folders_first) {
@@ -261,6 +264,42 @@ pub fn build(model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnView, gtk::So
     }
     let sorted = gtk::SortListModel::new(Some(model.clone().upcast()), Some(multi));
     (view, sorted)
+}
+
+fn saved_sort(s: &mut Settings, side: Side) -> &mut Sort {
+    match side {
+        Side::Local => &mut s.left_sort,
+        Side::Remote => &mut s.right_sort,
+    }
+}
+
+/// Sort as the side was left, and keep what a click on a heading changes.
+/// A column that is gone or hidden falls back to the name: its heading
+/// could not show what the list is sorted by.
+fn restore_sort(view: &gtk::ColumnView, side: Side, name: &gtk::ColumnViewColumn) {
+    let saved = saved_sort(&mut crate::config::get(), side).clone();
+    let column = view
+        .columns()
+        .iter::<gtk::ColumnViewColumn>()
+        .flatten()
+        .find(|c| c.is_visible() && c.id().as_deref() == Some(saved.column.as_str()));
+    match column {
+        Some(c) if saved.descending => view.sort_by_column(Some(&c), gtk::SortType::Descending),
+        Some(c) => view.sort_by_column(Some(&c), gtk::SortType::Ascending),
+        None => view.sort_by_column(Some(name), gtk::SortType::Ascending),
+    }
+    let Some(sorter) = view.sorter().and_downcast::<gtk::ColumnViewSorter>() else { return };
+    sorter.connect_changed(move |s, _| {
+        let Some(s) = s.downcast_ref::<gtk::ColumnViewSorter>() else { return };
+        let Some(id) = s.primary_sort_column().and_then(|c| c.id()) else { return };
+        let now = Sort {
+            column: id.into(),
+            descending: s.primary_sort_order() == gtk::SortType::Descending,
+        };
+        if *saved_sort(&mut crate::config::get(), side) != now {
+            crate::config::update(|c| *saved_sort(c, side) = now);
+        }
+    });
 }
 
 /// GTK lets a dragged column shrink to nothing, and its title is not

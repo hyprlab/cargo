@@ -95,7 +95,7 @@ impl Pane {
             needle.is_empty() || row.lower.contains(needle.as_str())
         });
         let filtered = gtk::FilterListModel::new(Some(store.clone()), Some(filter.clone()));
-        let (view, sorted) = view::build(&filtered);
+        let (view, sorted) = view::build(side, &filtered);
         let selection = gtk::MultiSelection::new(Some(sorted));
         view.set_model(Some(&selection));
 
