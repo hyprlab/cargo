@@ -192,6 +192,8 @@ impl Pane {
                 }
             }
             sections.push(open);
+            // In a full list there is no blank space to right-click for it.
+            sections.push(vec![Item::new(i18n("New Folder…"), "pane.new-folder")]);
             let mut change = Vec::new();
             if sel.len() == 1 {
                 change.push(Item::new(i18n("Rename…"), "pane.rename"));
@@ -223,6 +225,12 @@ impl Pane {
         }
         let (x, y) = self.menu_at.get();
         crate::ui::menu::popup_at(&self.view, sections, x, y);
+    }
+
+    /// The menu a right click on row `pos` opens, at a point in the list.
+    pub fn row_menu_at(self: &Rc<Self>, pos: u32, x: f64, y: f64) {
+        self.menu_at.set((x, y));
+        let _ = self.view.activate_action("pane.context", Some(&pos.to_variant()));
     }
 
     pub fn open_selected(self: &Rc<Self>) {

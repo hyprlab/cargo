@@ -4,6 +4,8 @@
 
 - New: each pane remembers the column its list is sorted by, and the
   direction, across launches.
+- New: the right-click menu of a file or folder has New Folder, which makes
+  it in the folder the pane shows.
 - Fixed: the panes open at half the window each. On a slow start the left
   pane could open much narrower than the right one, and an open Transfers or
   Console drawer could lose its height.

@@ -77,6 +77,29 @@ pub fn arm(win: &Rc<Win>) {
             }
         });
     }
+    // CARGO_FTP_SHOWCASE_RESIZE=WxH: resize the window once it is up.
+    if let Some((w, h)) = std::env::var("CARGO_FTP_SHOWCASE_RESIZE")
+        .ok()
+        .and_then(|v| v.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))))
+    {
+        let win = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
+            win.window.set_default_size(w, h);
+        });
+    }
+    // CARGO_FTP_SHOWCASE_SORT=<column id>: sort the left pane by that
+    // column, last first, as clicks on its heading do.
+    if let Ok(id) = std::env::var("CARGO_FTP_SHOWCASE_SORT") {
+        let view = win.local.view.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
+            let col = view
+                .columns()
+                .iter::<gtk::ColumnViewColumn>()
+                .flatten()
+                .find(|c| c.id().as_deref() == Some(id.as_str()));
+            view.sort_by_column(col.as_ref(), gtk::SortType::Descending);
+        });
+    }
     // CARGO_FTP_SHOWCASE_SCROLL=<0..1>: scroll every scrolled view, a
     // dialog's included, that far down just before the capture.
     if let Some(f) = std::env::var("CARGO_FTP_SHOWCASE_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
@@ -170,6 +193,8 @@ pub fn arm(win: &Rc<Win>) {
     }
     // CARGO_FTP_SHOWCASE_MENU=<x>,<y>: open the local pane's menu for its
     // first row there and capture the menu itself (its own surface).
+    // CARGO_FTP_SHOWCASE_MENU_CLICK=<label>: then click that entry and say
+    // which dialog it opened.
     if let Ok(at) = std::env::var("CARGO_FTP_SHOWCASE_MENU") {
         let (x, y) = at
             .split_once(',')
@@ -178,8 +203,7 @@ pub fn arm(win: &Rc<Win>) {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
             w.local.focus_list();
-            w.local.selection.select_item(0, true);
-            crate::ui::menu::popup_at(&w.local.view, crate::ui::showcase::sample_menu(), x, y);
+            w.local.row_menu_at(0, x, y);
         });
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(3000), move || {
@@ -188,13 +212,12 @@ pub fn arm(win: &Rc<Win>) {
                 if c.is::<gtk::Popover>() {
                     let path = std::env::var("CARGO_FTP_SHOWCASE").unwrap_or_default();
                     eprintln!("showcase: menu {} height {}", if capture(&c, &path) { "saved" } else { "failed" }, c.height());
-                    if std::env::var_os("CARGO_FTP_SHOWCASE_MENU_CLICK").is_some() {
-                        let before = crate::config::get().show_hidden;
+                    if let Ok(wanted) = std::env::var("CARGO_FTP_SHOWCASE_MENU_CLICK") {
                         let mut stack = vec![c.clone()];
                         while let Some(x) = stack.pop() {
                             if let Some(b) = x.downcast_ref::<gtk::Button>() {
                                 let label = b.child().and_then(|l| l.first_child()).and_downcast::<gtk::Label>();
-                                if label.is_some_and(|l| l.text() == crate::i18n::i18n("Show Hidden Files")) {
+                                if label.is_some_and(|l| l.text() == wanted) {
                                     b.emit_clicked();
                                 }
                             }
@@ -204,12 +227,17 @@ pub fn arm(win: &Rc<Win>) {
                                 k = kk.next_sibling();
                             }
                         }
-                        eprintln!("showcase: show_hidden {before} -> {}", crate::config::get().show_hidden);
                     }
                 }
                 child = c.next_sibling();
             }
-            w.app.quit();
+            let w = w.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
+                let dialog = w.window.visible_dialog();
+                let heading = dialog.and_downcast::<adw::AlertDialog>().and_then(|d| d.heading());
+                eprintln!("showcase: dialog {heading:?}");
+                w.app.quit();
+            });
         });
         return;
     }
@@ -249,16 +277,4 @@ pub fn arm(win: &Rc<Win>) {
             w.app.quit();
         }
     });
-}
-
-/// The local pane's menu for one file, as `pane/menu.rs` builds it.
-pub fn sample_menu() -> Vec<Vec<crate::ui::menu::Item>> {
-    use crate::i18n::i18n;
-    use crate::ui::menu::Item;
-    vec![
-        vec![Item::new(i18n("Open"), "pane.open"), Item::new(i18n("Upload"), "pane.transfer")],
-        vec![Item::new(i18n("Rename…"), "pane.rename"), Item::new(i18n("Move to Trash"), "pane.delete")],
-        vec![Item::new(i18n("Copy Path"), "pane.copy-path"), Item::new(i18n("Properties"), "pane.info")],
-        vec![Item::new(i18n("Show Hidden Files"), "win.show-hidden")],
-    ]
 }
