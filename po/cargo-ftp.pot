@@ -1432,24 +1432,6 @@ msgstr ""
 msgid "Remove…"
 msgstr ""
 
-msgid "Open"
-msgstr ""
-
-msgid "Upload"
-msgstr ""
-
-msgid "Rename…"
-msgstr ""
-
-msgid "Move to Trash"
-msgstr ""
-
-msgid "Copy Path"
-msgstr ""
-
-msgid "Properties"
-msgstr ""
-
 msgid "Show Transfers"
 msgstr ""
 
@@ -1668,6 +1650,9 @@ msgstr ""
 msgid "Show {site}"
 msgstr ""
 
+msgid "Upload"
+msgstr ""
+
 msgid "Copy to {site}"
 msgstr ""
 
@@ -1758,7 +1743,22 @@ msgstr ""
 msgid "Open in Files"
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
+msgid "Rename…"
+msgstr ""
+
 msgid "Delete…"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+msgid "Copy Path"
+msgstr ""
+
+msgid "Properties"
 msgstr ""
 
 msgid "Select All"
