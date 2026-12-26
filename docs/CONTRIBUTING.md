@@ -10,8 +10,8 @@ A report of something wrong, awkward or missing is worth as much as a patch.
   usually settles the question.
 - **Suggest a feature:** describe what you are trying to do, rather than the
   control you imagine.
-- **Translate:** edit `po/<lang>.po`; `tools/update-pot.sh` refreshes the
-  template.
+- **Translate:** no Rust needed; [po/README.md](../po/README.md) has the steps
+  for a new language and for updating one.
 - **Code:** send a pull request; see below.
 - **Security:** report privately, following [SECURITY.md](SECURITY.md).
 
@@ -20,6 +20,8 @@ A report of something wrong, awkward or missing is worth as much as a patch.
 - Branch from `main` and keep the change to one subject.
 - Build it and run it before opening the PR ([BUILDING.md](BUILDING.md)).
 - Comments say *why*, not *what*. User-facing strings go through `i18n()`.
+- New or changed strings mean the template and the translators' files need a
+  refresh: `tools/update-pot.sh`.
 - Keep a source file at or around 1000 lines; split by concern into a
   submodule before it grows past that.
 - Protocol work runs on the tokio runtime; the GTK main thread never waits on
