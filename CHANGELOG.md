@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: dragging a file that is not selected drags that file. It dragged
+  the files selected before it instead. Pressing the mouse button on a file
+  outside the selection now selects it at once.
+
 ## 1.4.0
 
 - New: each pane remembers the column its list is sorted by, and the

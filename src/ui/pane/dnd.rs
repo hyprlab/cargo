@@ -24,11 +24,35 @@ pub(super) fn tag_cell(child: &gtk::Widget, item: &gtk::ListItem) {
 /// Drag the selection to the other pane; drop files from Files onto a
 /// server pane to upload them.
 pub(super) fn install(pane: &Rc<Pane>) {
+    // The list selects a row when the button is let go, which a drag never
+    // gets to: a press outside the selection selects its row at once. A press
+    // on a selected row waits, so that the whole selection can be dragged,
+    // and so does a finger, which may be about to scroll.
+    let press = gtk::GestureClick::new();
+    press.set_button(gdk::BUTTON_PRIMARY);
+    press.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let me = Rc::downgrade(pane);
+    press.connect_pressed(move |g, _, x, y| {
+        let (modify, extend) = select_modifiers(g.current_event_state());
+        if modify || extend || g.current_sequence().is_some() {
+            return;
+        }
+        if let Some(me) = me.upgrade() {
+            me.select_under(x, y, false, false);
+        }
+    });
+    pane.view.add_controller(press);
+
     let drag = gtk::DragSource::new();
     drag.set_actions(gdk::DragAction::COPY);
     let me = Rc::downgrade(pane);
-    drag.connect_prepare(move |_, _, _| {
+    drag.connect_prepare(move |d, x, y| {
         let me = me.upgrade()?;
+        // What is dragged always includes the row under the pointer.
+        let (modify, extend) = select_modifiers(d.current_event_state());
+        if !me.select_under(x, y, modify, extend) {
+            return None;
+        }
         let sel = me.selected();
         if sel.is_empty() || !me.is_connected() {
             return None;
@@ -106,6 +130,15 @@ pub(super) fn install(pane: &Rc<Pane>) {
     pane.root.add_controller(drop);
 }
 
+/// Whether a click with `state` held adds to the selection, and whether it
+/// extends it.
+fn select_modifiers(state: gdk::ModifierType) -> (bool, bool) {
+    (
+        state.contains(gdk::ModifierType::CONTROL_MASK),
+        state.contains(gdk::ModifierType::SHIFT_MASK),
+    )
+}
+
 /// Light `row` as the drop's folder, and put out the one lit before.
 fn light(lit: &RefCell<Option<gtk::Widget>>, row: Option<gtk::Widget>) {
     let mut lit = lit.borrow_mut();
@@ -137,10 +170,33 @@ impl Pane {
                 .is_some_and(|d| d.formats().contains_type(gdk::FileList::static_type()))
     }
 
+    /// Select the row at (`x`, `y`) of the list unless it is selected
+    /// already. False when there is no row there.
+    fn select_under(&self, x: f64, y: f64, modify: bool, extend: bool) -> bool {
+        let Some((item, row)) = self.row_under(x, y) else { return false };
+        let pos = item.position();
+        if !self.selection.is_selected(pos) {
+            // The list's own action, not the model: it also moves the row a
+            // later Shift+click extends from.
+            let _ = row.activate_action("list.select-item", Some(&(pos, modify, extend).to_variant()));
+        }
+        true
+    }
+
     /// The folder row at (`x`, `y`) of the pane, and the row's widget.
     fn folder_at(&self, x: f64, y: f64) -> Option<(Row, gtk::Widget)> {
         let p = self.root.compute_point(&self.view, &graphene::Point::new(x as f32, y as f32))?;
-        let mut w = self.view.pick(p.x() as f64, p.y() as f64, gtk::PickFlags::DEFAULT);
+        let (item, row_widget) = self.row_under(p.x() as f64, p.y() as f64)?;
+        let row = item
+            .item()
+            .and_downcast::<glib::BoxedAnyObject>()
+            .map(|b| b.borrow::<Row>().clone())?;
+        row.entry.is_dir.then_some((row, row_widget))
+    }
+
+    /// The list item at (`x`, `y`) of the list, and its row's widget.
+    fn row_under(&self, x: f64, y: f64) -> Option<(gtk::ListItem, gtk::Widget)> {
+        let mut w = self.view.pick(x, y, gtk::PickFlags::DEFAULT);
         let row_widget = loop {
             let widget = w?;
             if widget == *self.view.upcast_ref::<gtk::Widget>() {
@@ -155,10 +211,6 @@ impl Pane {
         let child = row_widget.first_child()?.first_child()?;
         // SAFETY: ITEM_KEY is only ever set and read as this type (tag_cell).
         let item = unsafe { child.data::<glib::WeakRef<gtk::ListItem>>(ITEM_KEY)?.as_ref().upgrade()? };
-        let row = item
-            .item()
-            .and_downcast::<glib::BoxedAnyObject>()
-            .map(|b| b.borrow::<Row>().clone())?;
-        row.entry.is_dir.then_some((row, row_widget))
+        Some((item, row_widget))
     }
 }
