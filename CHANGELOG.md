@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: a list sorted by Modified puts folders in date order among the
+  files. Sorted by any other column, folders still come first when Folders
+  Before Files is on.
 - Fixed: dragging a file that is not selected drags that file. It dragged
   the files selected before it instead. Pressing the mouse button on a file
   outside the selection now selects it at once.
