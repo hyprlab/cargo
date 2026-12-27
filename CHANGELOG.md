@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: Folders Before Files is off by default on a new install. Existing
+  settings are kept.
 - Fixed: dragging a file that is not selected drags that file. It dragged
   the files selected before it instead. Pressing the mouse button on a file
   outside the selection now selects it at once.

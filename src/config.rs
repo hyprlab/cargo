@@ -159,7 +159,7 @@ impl Default for Settings {
             show_status_bar: true,
             rail_status_dots: true,
             show_hidden: false,
-            folders_first: true,
+            folders_first: false,
             show_permissions: false,
             show_kind: true,
             date_style: DateStyle::Relative,
