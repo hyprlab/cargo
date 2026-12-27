@@ -1,5 +1,12 @@
 # Release notes
 
+## What's new in 1.4.1
+
+### Fixes:
+
+- a drag taking the files selected before instead of the file under the pointer
+- folders kept above files by default on a new install
+
 ## What's new in 1.4.0
 
 ### New features:

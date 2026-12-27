@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1
 
 - Changed: Folders Before Files is off by default on a new install. Existing
   settings are kept.
