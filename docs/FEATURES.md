@@ -29,8 +29,8 @@
 - Two panes: this computer on the left, the server on the right. Either pane
   switches between this computer and its server from its path bar, and a
   second server can take the left pane, to copy between two servers. Columns for
-  name, size, kind, date and permissions; folders first, except by date; a
-  filter; hidden files on or off.
+  name, size, kind, date and permissions; folders first; a filter; hidden
+  files on or off.
 - Under 720 pixels wide the window shows one pane at a time, switched from the
   header.
 - The status bar names what each pane shows, this computer or the server

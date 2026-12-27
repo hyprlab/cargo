@@ -1,6 +1,5 @@
 //! The list itself: a column view of name, size, kind, date and
-//! permissions, sorted by any column, with folders first in all but the
-//! date's.
+//! permissions, sorted by any column with folders first.
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -248,18 +247,8 @@ pub fn build(side: Side, model: &impl IsA<gtk::gio::ListModel>) -> (gtk::ColumnV
     apply_column_settings(&view);
     restore_sort(&view, side, &name);
 
-    // By date, a folder takes its place among the files: the newest item is
-    // what that order is for, whatever it is.
-    let columns = view.sorter().and_downcast::<gtk::ColumnViewSorter>().map(|s| s.downgrade());
-    let by_date = move || {
-        columns
-            .as_ref()
-            .and_then(|s| s.upgrade())
-            .and_then(|s| s.primary_sort_column())
-            .is_some_and(|c| c.id().as_deref() == Some("modified"))
-    };
-    let folders = gtk::CustomSorter::new(move |a, b| {
-        if by_date() || !crate::config::with(|s| s.folders_first) {
+    let folders = gtk::CustomSorter::new(|a, b| {
+        if !crate::config::with(|s| s.folders_first) {
             return gtk::Ordering::Equal;
         }
         match (row(a), row(b)) {
