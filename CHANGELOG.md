@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2
 
 - Fixed: the Kind column and the icons show each file's type again. With a
   recent GLib every file was listed as an empty document.

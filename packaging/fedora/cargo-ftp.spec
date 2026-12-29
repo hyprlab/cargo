@@ -80,6 +80,9 @@ echo %{_bindir}/%{binary} >> %{domain}.lang
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 Hyprlab <hyprlab@proton.me> - 1.4.2-1
+- Update to 1.4.2
+
 * Sun Dec 27 2026 Hyprlab <hyprlab@proton.me> - 1.4.1-1
 - Update to 1.4.1
 

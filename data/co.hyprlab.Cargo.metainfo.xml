@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.4.2" date="2026-12-29">
+      <description>
+        <p>Files show their type and icon again on systems with a recent GLib, where each one was listed as an empty document.</p>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-27">
       <description>
         <p>Dragging a file that is not selected drags that file instead of the files selected before, and folders sort among the files by default on a new install.</p>

@@ -1,5 +1,11 @@
 # Release notes
 
+## What's new in 1.4.2
+
+### Fixes:
+
+- every file listed as an empty document with a recent GLib
+
 ## What's new in 1.4.1
 
 ### Fixes:
