@@ -68,6 +68,6 @@ modules:
     sources:
       - type: git
         url: https://github.com/hyprlab/cargo.git
-        tag: v1.4.1
-        commit: d8ef77d6dcd3d05f22908fec9b5c609d31626ee1
+        tag: v1.4.2
+        commit: 208b087d6e6e7f755a19c8672874f8a97017d0f2
       - cargo-sources.json
