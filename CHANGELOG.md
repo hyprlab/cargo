@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the Kind column and the icons show each file's type again. With a
+  recent GLib every file was listed as an empty document.
+
 ## 1.4.1
 
 - Changed: Folders Before Files is off by default on a new install. Existing

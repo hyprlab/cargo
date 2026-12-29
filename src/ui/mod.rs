@@ -93,9 +93,26 @@ pub fn content_type(e: &Entry) -> String {
     if e.is_dir {
         return "inode/directory".into();
     }
-    gio::content_type_guess(Some(e.name.as_str()), &[])
-        .0
-        .to_string()
+    guess_from_name(&e.name)
+}
+
+/// GLib's guess from the name alone. The safe wrapper always passes a buffer,
+/// and GLib takes an empty one for an empty file whatever the name says: only
+/// a null buffer means the contents are unknown.
+fn guess_from_name(name: &str) -> String {
+    use gtk::glib::translate::{from_glib_full, ToGlibPtr};
+    let path = std::path::Path::new(name);
+    // SAFETY: the path outlives the call, a null buffer of size 0 and a null
+    // result_uncertain are allowed, and the returned string is ours to free.
+    let guess: gtk::glib::GString = unsafe {
+        from_glib_full(gio::ffi::g_content_type_guess(
+            path.to_glib_none().0,
+            std::ptr::null(),
+            0,
+            std::ptr::null_mut(),
+        ))
+    };
+    guess.to_string()
 }
 
 /// The icon for an entry in the list.
@@ -177,12 +194,18 @@ pub fn combo_row(title: &str, subtitle: &str, options: &[String], selected: u32)
 
 #[cfg(test)]
 mod tests {
-    use super::format_mode;
+    use super::{format_mode, guess_from_name};
 
     #[test]
     fn modes() {
         assert_eq!(format_mode(Some(0o755), true), "drwxr-xr-x");
         assert_eq!(format_mode(Some(0o640), false), "-rw-r-----");
         assert_eq!(format_mode(None, false), "");
+    }
+
+    #[test]
+    fn types_come_from_the_name() {
+        assert_eq!(guess_from_name("Screenshot 12-47-17.png"), "image/png");
+        assert_ne!(guess_from_name("no-extension"), "application/x-zerosize");
     }
 }
