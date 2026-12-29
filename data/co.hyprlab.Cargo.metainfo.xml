@@ -47,6 +47,11 @@
   </branding>
 
   <releases>
+    <release version="1.4.3~beta.1" date="2026-12-29" type="development">
+      <description>
+        <p>The beta catches up with 1.4.2: either pane shows a server, the app installs its own updates, panes remember their sorting, and files show their type again.</p>
+      </description>
+    </release>
     <release version="1.4.2" date="2026-12-29">
       <description>
         <p>Files show their type and icon again on systems with a recent GLib, where each one was listed as an empty document.</p>

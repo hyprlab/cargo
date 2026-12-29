@@ -1,5 +1,23 @@
 # Release notes
 
+## What's new in 1.4.3-beta.1
+
+### New features:
+
+- Either pane switches between this computer and a server
+- Update alerts in the rail with updates installed from the app
+- Each pane remembers its sort column and direction
+- New Folder in the right-click menu of a file or folder
+
+### Fixes:
+
+- every file listed as an empty document with a recent GLib
+- a drag taking the files selected before instead of the file under the pointer
+- folders kept above files by default on a new install
+- the left pane opening much narrower than the right one on a slow start
+- an open Transfers or Console drawer losing its height on a slow start
+- file list columns shrinking under the next column's title when resized
+
 ## What's new in 1.4.2
 
 ### Fixes:

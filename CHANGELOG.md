@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3-beta.1
+
+The same app as 1.4.2. It brings the beta channel up to date: everything from
+1.1.1 to 1.4.2 below is new to a 1.1.0-beta.1 install.
+
 ## 1.4.2
 
 - Fixed: the Kind column and the icons show each file's type again. With a
